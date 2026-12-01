@@ -1,0 +1,46 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# ---- Environnement / secrets ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---- Données locales ----
+backend/var/
+var/
+*.db
+*.sqlite
+*.sqlite3
+
+# ---- Outils locaux ----
+.tools/
+.opencode/
+
+# ---- Node / Next.js ----
+node_modules/
+.next/
+out/
+frontend/.next/
+frontend/node_modules/
+*.tsbuildinfo
+
+# ---- Divers ----
+.DS_Store
+Thumbs.db
+coverage.xml
+htmlcov/
+
+# ---- Documents personnels ----
+CV_*.txt
+CV_*.pdf
+CV_*.docx

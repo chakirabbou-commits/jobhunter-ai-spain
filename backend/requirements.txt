@@ -1,0 +1,37 @@
+# ---- Core ----
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30
+pydantic>=2.7
+pydantic-settings>=2.3
+python-multipart>=0.0.9
+email-validator>=2.1
+httpx>=0.27
+
+# ---- Auth / sécurité ----
+argon2-cffi>=23.1
+PyJWT>=2.8
+cryptography>=42
+
+# ---- Base de données ----
+SQLAlchemy>=2.0
+alembic>=1.13
+psycopg[binary]>=3.2      # PostgreSQL (production)
+pgvector>=0.3             # recherche sémantique
+
+# ---- IA / orchestration ----
+langgraph>=0.2
+
+# ---- Documents ----
+python-docx>=1.1
+pymupdf>=1.24
+
+# ---- Collecte autorisée ----
+feedparser>=6.0
+
+# ---- Asynchrone (production) ----
+celery[redis]>=5.4
+redis>=5.0
+
+# ---- Tests ----
+pytest>=8
+pytest-asyncio>=0.23

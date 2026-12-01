@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JOBHUNTER AI SPAIN — Aperçu de l'interface</title>
+<style>
+  :root{
+    --ink:#0f172a; --slate-50:#f8fafc; --slate-100:#f1f5f9; --slate-200:#e2e8f0;
+    --slate-300:#cbd5e1; --slate-400:#94a3b8; --slate-500:#64748b; --slate-600:#475569;
+    --slate-700:#334155; --brand-50:#eef7ff; --brand-100:#d9edff; --brand-500:#1f7ae0;
+    --brand-600:#1863b8; --brand-700:#134c8d;
+    --emerald-50:#ecfdf5; --emerald-100:#d1fae5; --emerald-700:#047857;
+    --amber-50:#fffbeb; --amber-100:#fef3c7; --amber-700:#b45309;
+    --rose-50:#fff1f2; --rose-100:#ffe4e6; --rose-700:#be123c;
+    --violet-50:#f5f3ff; --violet-100:#ede9fe; --violet-700:#6d28d9;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--slate-50);color:var(--ink);-webkit-font-smoothing:antialiased;
+    font-size:14px;line-height:1.45;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  a{color:inherit;text-decoration:none}
+  .shell{display:flex;min-height:100vh}
+  .sidebar{width:264px;flex:0 0 264px;background:#fff;border-right:1px solid var(--slate-200);display:flex;flex-direction:column}
+  .brand{padding:20px;border-bottom:1px solid var(--slate-200)}
+  .brand .kicker{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--brand-600);font-weight:700}
+  .brand h1{margin:4px 0 2px;font-size:18px;letter-spacing:-.01em}
+  .brand p{margin:0;font-size:11px;color:var(--slate-500)}
+  .nav{padding:14px 12px;flex:1;overflow:auto}
+  .nav button{
+    width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;margin:2px 0;
+    border:0;background:transparent;border-radius:10px;color:var(--slate-600);cursor:pointer;
+    text-align:left;font-size:13.5px;transition:background .12s,color .12s;
+  }
+  .nav button .ico{width:18px;text-align:center;font-size:12px;opacity:.65}
+  .nav button:hover{background:var(--slate-50);color:var(--ink)}
+  .nav button.active{background:var(--brand-50);color:var(--brand-700);font-weight:650}
+  .sidebar-foot{border-top:1px solid var(--slate-200);padding:14px 20px;font-size:11px;color:var(--slate-500)}
+  .sidebar-foot .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#10b981;margin-right:6px}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{height:56px;background:#fff;border-bottom:1px solid var(--slate-200);display:flex;align-items:center;gap:12px;padding:0 22px}
+  .topbar .spacer{flex:1}
+  .topbar .who{font-size:12px;color:var(--slate-500)}
+  .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--slate-200);background:#fff;border-radius:999px;padding:3px 9px;font-size:11px;color:var(--slate-600)}
+  .btn{border:0;border-radius:10px;padding:9px 14px;font-weight:650;font-size:13px;cursor:pointer}
+  .btn-primary{background:var(--brand-600);color:#fff}
+  .btn-primary:hover{background:var(--brand-700)}
+  .btn-ghost{background:#fff;border:1px solid var(--slate-200);color:var(--slate-600)}
+  .btn-ghost:hover{background:var(--slate-50)}
+  .content{padding:24px 26px 40px;max-width:1280px;width:100%;margin:0 auto}
+  .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+  .page-head h2{margin:0;font-size:21px;letter-spacing:-.02em}
+  .page-head p{margin:4px 0 0;color:var(--slate-500);font-size:13px;max-width:760px}
+  .note{display:flex;gap:9px;align-items:flex-start;border:1px solid #fde68a;background:#fffbeb;color:#92400e;border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:18px}
+  .grid{display:grid;gap:12px}
+  .stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .card{background:#fff;border:1px solid var(--slate-200);border-radius:var(--radius);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .stat{padding:14px 15px}
+  .stat .label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate-500);font-weight:650}
+  .stat .value{font-size:23px;font-weight:750;margin-top:5px;letter-spacing:-.02em}
+  .stat .hint{font-size:10.5px;color:var(--slate-400);margin-top:2px}
+  .two-col{display:grid;grid-template-columns:1.12fr .88fr;gap:16px;margin-top:18px}
+  .section{padding:18px}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .section-head h3{margin:0;font-size:14.5px;font-weight:700}
+  .link{color:var(--brand-600);font-size:11px;font-weight:700;cursor:pointer}
+  .match-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--slate-100)}
+  .match-row:last-child{border-bottom:0;padding-bottom:0}
+  .match-title{font-weight:650;font-size:13px;margin:0}
+  .match-sub{font-size:11px;color:var(--slate-500);margin-top:2px}
+  .score{display:inline-flex;align-items:center;gap:5px;border-radius:999px;border:1px solid;padding:2px 9px;font-size:11px;font-weight:750;white-space:nowrap}
+  .s-hi{background:var(--emerald-50);border-color:var(--emerald-100);color:var(--emerald-700)}
+  .s-mid{background:var(--brand-50);border-color:var(--brand-100);color:var(--brand-700)}
+  .s-low{background:var(--amber-50);border-color:var(--amber-100);color:var(--amber-700)}
+  .run-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--slate-100)}
+  .run-row:last-child{border-bottom:0;padding-bottom:0}
+  .run-row .name{font-weight:650;font-size:13px}
+  .run-row .meta{font-size:10.5px;color:var(--slate-500);margin-top:2px}
+  .tag{display:inline-flex;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:700;border:1px solid var(--slate-200);background:var(--slate-50);color:var(--slate-600)}
+  .tag.ok{background:var(--emerald-50);border-color:var(--emerald-100);color:var(--emerald-700)}
+  .guardrails{margin-top:18px;padding:16px 18px}
+  .guardrails h3{margin:0 0 10px;font-size:14px}
+  .guard-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:12px;color:var(--slate-600)}
+  .guard-grid span{display:flex;gap:7px;align-items:flex-start}
+  .check{color:#059669;font-weight:900}
+  /* matching */
+  .match-card{padding:17px 18px;margin-bottom:14px}
+  .mc-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+  .mc-head h3{margin:0;font-size:16px;letter-spacing:-.01em}
+  .mc-head .sub{font-size:12px;color:var(--slate-500);margin-top:3px}
+  .bars{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 18px;margin-top:14px}
+  .bar-label{display:flex;justify-content:space-between;font-size:10.5px;color:var(--slate-600);margin-bottom:4px}
+  .bar{height:6px;background:var(--slate-100);border-radius:999px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--brand-500);border-radius:999px}
+  .rationale{margin-top:13px;font-size:12.5px;color:var(--slate-600);line-height:1.55}
+  .strengths{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+  .strengths h4{margin:0 0 4px;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase}
+  .strengths ul{margin:0;padding-left:16px;font-size:11.5px;color:var(--slate-600)}
+  .good h4{color:var(--emerald-700)} .warn h4{color:var(--amber-700)}
+  /* forms */
+  .form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .form-grid.two{grid-template-columns:1fr 1fr}
+  .field label{display:block;font-size:11px;font-weight:650;color:var(--slate-700);margin-bottom:5px}
+  .field .hint{font-size:10px;color:var(--slate-400);margin-top:4px}
+  .input{width:100%;border:1px solid var(--slate-300);border-radius:9px;padding:8px 10px;font-size:12.5px;background:#fff;color:var(--ink)}
+  .input:focus{outline:none;border-color:var(--brand-500);box-shadow:0 0 0 3px var(--brand-50)}
+  textarea.input{min-height:82px;resize:vertical}
+  .readonly{background:var(--slate-50);color:var(--slate-600)}
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  thead th{text-align:left;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate-500);background:var(--slate-50);padding:10px 12px;border-bottom:1px solid var(--slate-200);white-space:nowrap}
+  tbody td{padding:11px 12px;border-bottom:1px solid var(--slate-100);vertical-align:top}
+  tbody tr:hover{background:var(--slate-50)}
+  tbody tr:last-child td{border-bottom:0}
+  .cell-title{font-weight:650}
+  .cell-sub{font-size:10.5px;color:var(--slate-500);margin-top:2px}
+  .actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+  .mini{border:1px solid var(--slate-200);background:#fff;border-radius:7px;padding:3px 8px;font-size:10.5px;font-weight:650;color:var(--slate-600);cursor:pointer}
+  .mini.green{border-color:var(--emerald-100);background:var(--emerald-50);color:var(--emerald-700)}
+  .mini.blue{border-color:var(--brand-100);background:var(--brand-50);color:var(--brand-700)}
+  /* settings */
+  .agents-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .agent-line{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--slate-600)}
+  .agent-line .num{width:64px;text-align:right;border:1px solid var(--slate-300);border-radius:7px;background:#fff;padding:4px 6px;font-size:11.5px;font-variant-numeric:tabular-nums}
+  .sources{display:flex;flex-direction:column;gap:0;margin-top:10px}
+  .source-line{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--slate-100);font-size:11.5px}
+  .source-line:last-child{border-bottom:0}
+  .auto{color:var(--emerald-700);background:var(--emerald-50);border-radius:999px;padding:1px 7px;font-size:9.5px;font-weight:700}
+  .assist{color:var(--amber-700);background:var(--amber-50);border-radius:999px;padding:1px 7px;font-size:9.5px;font-weight:700}
+  .hidden{display:none!important}
+  .foot{margin-top:26px;font-size:10.5px;color:var(--slate-400);text-align:center}
+  @media (max-width:1100px){.stats{grid-template-columns:repeat(3,1fr)}.two-col{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}}
+  @media (max-width:760px){.sidebar{display:none}.stats{grid-template-columns:1fr 1fr}.bars{grid-template-columns:1fr 1fr}.form-grid,.form-grid.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="kicker">Jobhunter</div>
+      <h1>AI Spain</h1>
+      <p>Finance &amp; comptabilité</p>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-screen="dashboard" class="active"><span class="ico">◉</span>Tableau de bord</button>
+      <button data-screen="profile"><span class="ico">◌</span>Profil</button>
+      <button data-screen="cv"><span class="ico">▤</span>Import CV</button>
+      <button data-screen="criteria"><span class="ico">≡</span>Critères</button>
+      <button data-screen="companies"><span class="ico">▣</span>Entreprises</button>
+      <button data-screen="jobs"><span class="ico">▦</span>Offres</button>
+      <button data-screen="matches"><span class="ico">◈</span>Matching</button>
+      <button data-screen="documents"><span class="ico">▧</span>Documents</button>
+      <button data-screen="applications"><span class="ico">✓</span>Candidatures</button>
+      <button data-screen="history"><span class="ico">↻</span>Historique</button>
+      <button data-screen="agents"><span class="ico">⚙</span>Agents</button>
+      <button data-screen="settings"><span class="ico">⌘</span>Réglages</button>
+      <button data-screen="reports"><span class="ico">▥</span>Rapports</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div><span class="dot"></span>camille.dupont@example.es</div>
+      <div style="margin-top:4px">Validation humaine obligatoire</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="pill">● Mode mock — déterministe</span>
+      <span class="pill">ATS ≤ 3 cycles</span>
+      <div class="spacer"></div>
+      <span class="who">Camille Dupont</span>
+      <button class="btn btn-ghost">Déconnexion</button>
+    </header>
+
+    <main class="content">
+      <div class="note">
+        <strong>Aperçu de design statique.</strong>
+        <span>Données fictives pour visualiser l'interface. L'application Next.js n'est pas lancée ici : Node.js n'est pas installé sur cette machine. Le backend FastAPI est, lui, testé (39 tests).</span>
+      </div>
+
+      <!-- DASHBOARD -->
+      <section id="screen-dashboard">
+        <div class="page-head">
+          <div>
+            <h2>Tableau de bord</h2>
+            <p>Vue d'ensemble de votre recherche : offres, compatibilité, documents et candidatures.</p>
+          </div>
+          <button class="btn btn-primary">Lancer une recherche</button>
+        </div>
+
+        <div class="grid stats">
+          <div class="card stat"><div class="label">Offres trouvées</div><div class="value">128</div></div>
+          <div class="card stat"><div class="label">Compatibles</div><div class="value">23</div><div class="hint">score ≥ 65</div></div>
+          <div class="card stat"><div class="label">Entreprises</div><div class="value">17</div><div class="hint">preuves vérifiées</div></div>
+          <div class="card stat"><div class="label">CV générés</div><div class="value">9</div></div>
+          <div class="card stat"><div class="label">Lettres</div><div class="value">5</div></div>
+          <div class="card stat"><div class="label">Taux de réponse</div><div class="value">33,3 %</div><div class="hint">2 réponses</div></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card section">
+            <div class="section-head"><h3>Meilleurs matches</h3><span class="link">Tout voir</span></div>
+            <div class="match-row">
+              <div><p class="match-title">Financial Accountant</p><p class="match-sub">Iberia Solutions SL · Madrid · français requis</p></div>
+              <span class="score s-hi">92/100</span>
+            </div>
+            <div class="match-row">
+              <div><p class="match-title">Contrôleur de gestion</p><p class="match-sub">Catalonia Finance SA · Barcelona · français souhaité</p></div>
+              <span class="score s-mid">84/100</span>
+            </div>
+            <div class="match-row">
+              <div><p class="match-title">Accounts Payable Specialist</p><p class="match-sub">Grupo Levante · Valencia</p></div>
+              <span class="score s-mid">78/100</span>
+            </div>
+            <div class="match-row">
+              <div><p class="match-title">Financial Analyst</p><p class="match-sub">Madrid Capital Partners · Madrid</p></div>
+              <span class="score s-low">71/100</span>
+            </div>
+          </div>
+
+          <div class="card section">
+            <div class="section-head"><h3>Derniers runs</h3><span class="link">Historique</span></div>
+            <div class="run-row">
+              <div><div class="name">Recherche complète</div><div class="meta">29 nov. 2026, 08:00 · 10 étapes</div></div>
+              <span class="tag ok">réussi</span>
+            </div>
+            <div class="run-row">
+              <div><div class="name">Analyse CV</div><div class="meta">28 nov. 2026, 18:42 · 1 étape</div></div>
+              <span class="tag ok">réussi</span>
+            </div>
+            <div class="run-row">
+              <div><div class="name">Recherche complète</div><div class="meta">27 nov. 2026, 08:00 · 10 étapes</div></div>
+              <span class="tag ok">réussi</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card guardrails">
+          <h3>Garde-fous actifs</h3>
+          <div class="guard-grid">
+            <span><b class="check">✓</b> Scoring déterministe (le LLM ne calcule pas les scores)</span>
+            <span><b class="check">✓</b> Aucune candidature envoyée automatiquement</span>
+            <span><b class="check">✓</b> ATS limité à 3 cycles, score interne estimé</span>
+            <span><b class="check">✓</b> « Francophone » uniquement avec preuve sourcée</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- MATCHING -->
+      <section id="screen-matches" class="hidden">
+        <div class="page-head">
+          <div>
+            <h2>Matching</h2>
+            <p>Le score est calculé par code, jamais par le LLM. Le LLM ne fournit que l'explication.</p>
+          </div>
+          <span class="pill">Score minimum : 65</span>
+        </div>
+
+        <div class="card match-card">
+          <div class="mc-head">
+            <div>
+              <h3>Financial Accountant</h3>
+              <div class="sub">Iberia Solutions SL · Madrid · manual · français requis</div>
+              <div class="sub" style="margin-top:6px">Recommandation : <b>strong_apply</b></div>
+            </div>
+            <span class="score s-hi">92/100</span>
+          </div>
+          <div class="bars">
+            <div><div class="bar-label"><span>Expérience</span><span>95</span></div><div class="bar"><i style="width:95%"></i></div></div>
+            <div><div class="bar-label"><span>Compétences</span><span>100</span></div><div class="bar"><i style="width:100%"></i></div></div>
+            <div><div class="bar-label"><span>Langues</span><span>100</span></div><div class="bar"><i style="width:100%"></i></div></div>
+            <div><div class="bar-label"><span>Logiciels</span><span>100</span></div><div class="bar"><i style="width:100%"></i></div></div>
+            <div><div class="bar-label"><span>Séniorité</span><span>100</span></div><div class="bar"><i style="width:100%"></i></div></div>
+            <div><div class="bar-label"><span>Secteur</span><span>100</span></div><div class="bar"><i style="width:100%"></i></div></div>
+          </div>
+          <p class="rationale">Score de 92/100 pour Financial Accountant chez Iberia Solutions SL. Compétences 100/100, langues 100/100, logiciels 100/100, expérience 95/100. Points d'appui : accounts payable, general ledger, month end close.</p>
+          <div class="strengths">
+            <div class="good"><h4>Points forts</h4><ul><li>Compétences métier bien couvertes</li><li>Profil linguistique aligné</li><li>Logiciels attendus maîtrisés</li></ul></div>
+            <div class="warn"><h4>Points à combler</h4><ul><li>Consolidation multipays à approfondir</li></ul></div>
+          </div>
+        </div>
+
+        <div class="card match-card">
+          <div class="mc-head">
+            <div>
+              <h3>Contrôleur de gestion</h3>
+              <div class="sub">Catalonia Finance SA · Barcelona · manual · français souhaité</div>
+              <div class="sub" style="margin-top:6px">Recommandation : <b>apply</b></div>
+            </div>
+            <span class="score s-mid">84/100</span>
+          </div>
+          <div class="bars">
+            <div><div class="bar-label"><span>Expérience</span><span>88</span></div><div class="bar"><i style="width:88%"></i></div></div>
+            <div><div class="bar-label"><span>Compétences</span><span>85</span></div><div class="bar"><i style="width:85%"></i></div></div>
+            <div><div class="bar-label"><span>Langues</span><span>100</span></div><div class="bar"><i style="width:100%"></i></div></div>
+            <div><div class="bar-label"><span>Logiciels</span><span>90</span></div><div class="bar"><i style="width:90%"></i></div></div>
+            <div><div class="bar-label"><span>Séniorité</span><span>75</span></div><div class="bar"><i style="width:75%"></i></div></div>
+            <div><div class="bar-label"><span>Secteur</span><span>100</span></div><div class="bar"><i style="width:100%"></i></div></div>
+          </div>
+          <p class="rationale">Score de 84/100. Bonne couverture du contrôle de gestion, du budgeting et de Power BI. Écart léger sur la séniorité attendue.</p>
+        </div>
+      </section>
+
+      <!-- CRITERIA -->
+      <section id="screen-criteria" class="hidden">
+        <div class="page-head">
+          <div>
+            <h2>Critères de recherche</h2>
+            <p>Tout est modifiable sans code. Chaque modification crée une version horodatée.</p>
+          </div>
+          <span class="pill">Recherche principale · v3</span>
+        </div>
+        <div class="card section">
+          <h3 style="margin:0 0 14px;font-size:14px">Périmètre</h3>
+          <div class="form-grid">
+            <div class="field"><label>Villes</label><input class="input" value="Madrid, Barcelona, Valencia, Málaga, Sevilla" readonly></div>
+            <div class="field"><label>Intitulés de poste</label><input class="input" value="Financial Accountant, Contable, Accounts Payable, Financial Controller" readonly></div>
+            <div class="field"><label>Secteurs</label><input class="input" value="accounting, audit, finance, tax, controlling" readonly></div>
+            <div class="field"><label>Logiciels attendus</label><input class="input" value="SAP, Excel, Sage, Oracle, Power BI" readonly></div>
+            <div class="field"><label>Score minimum</label><input class="input" value="65" readonly></div>
+            <div class="field"><label>Offres max / run</label><input class="input" value="40" readonly></div>
+            <div class="field"><label>Publiées depuis (jours)</label><input class="input" value="30" readonly></div>
+            <div class="field"><label>Français</label><select class="input"><option>Souhaité</option><option>Obligatoire</option><option>Indifférent</option></select></div>
+            <div class="field"><label>Niveau espagnol minimum</label><select class="input"><option>B1</option><option>B2</option><option>C1</option></select></div>
+          </div>
+          <div style="margin-top:14px">
+            <div class="field">
+              <label>Sources automatisées autorisées</label>
+              <textarea class="input" readonly>greenhouse:acme:Acme Spain
+lever:acme
+rss:https://exemple.es/jobs.rss</textarea>
+              <div class="hint">Une par ligne : kind:identifier[:nom]. Types acceptés : greenhouse, lever, recruitee, rss.</div>
+            </div>
+          </div>
+          <div style="margin-top:14px;display:flex;gap:10px">
+            <button class="btn btn-primary">Enregistrer une nouvelle version</button>
+            <button class="btn btn-ghost">Voir l'historique</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card section">
+            <h3 style="margin:0 0 10px;font-size:14px">Langues requises</h3>
+            <div class="agent-line"><span>FRANÇAIS</span><span class="tag">B2 · requis</span></div>
+            <div class="agent-line"><span>ESPAGNOL</span><span class="tag">B1 · souhaité</span></div>
+            <div class="agent-line"><span>ANGLAIS</span><span class="tag">B1 · souhaité</span></div>
+          </div>
+          <div class="card section">
+            <h3 style="margin:0 0 10px;font-size:14px">Versions</h3>
+            <div class="agent-line"><span>v3 · 29 nov. 2026</span><span>Sources ATS ajoutées</span></div>
+            <div class="agent-line"><span>v2 · 22 nov. 2026</span><span>Seuil de score 65</span></div>
+            <div class="agent-line"><span>v1 · 15 nov. 2026</span><span>Création</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- APPLICATIONS -->
+      <section id="screen-applications" class="hidden">
+        <div class="page-head">
+          <div>
+            <h2>Candidatures</h2>
+            <p>Aucun envoi automatique. Vous approuvez, vous envoyez, puis vous enregistrez l'envoi et les réponses.</p>
+          </div>
+          <button class="btn btn-primary">Nouvelle candidature</button>
+        </div>
+        <div class="card" style="overflow:hidden">
+          <table>
+            <thead><tr><th>Offre</th><th>Statut</th><th>Approuvée</th><th>Envoyée le</th><th>Réponse</th><th style="text-align:right">Actions</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><div class="cell-title">Financial Accountant</div><div class="cell-sub">Iberia Solutions SL</div></td>
+                <td><span class="tag ok">Entretien</span></td><td>Oui</td><td>26 nov. 2026</td><td>28 nov. 2026</td>
+                <td><div class="actions"><button class="mini">Relance</button><button class="mini">Note</button></div></td>
+              </tr>
+              <tr>
+                <td><div class="cell-title">Contrôleur de gestion</div><div class="cell-sub">Catalonia Finance SA</div></td>
+                <td><span class="tag ok">Envoyée</span></td><td>Oui</td><td>27 nov. 2026</td><td>—</td>
+                <td><div class="actions"><button class="mini">Relance</button><button class="mini">Refus</button></div></td>
+              </tr>
+              <tr>
+                <td><div class="cell-title">Accounts Payable Specialist</div><div class="cell-sub">Grupo Levante</div></td>
+                <td><span class="tag">Prête</span></td><td>Oui</td><td>—</td><td>—</td>
+                <td><div class="actions"><button class="mini blue">Marquer envoyée</button></div></td>
+              </tr>
+              <tr>
+                <td><div class="cell-title">Financial Analyst</div><div class="cell-sub">Madrid Capital Partners</div></td>
+                <td><span class="tag">Brouillon</span></td><td>Non</td><td>—</td><td>—</td>
+                <td><div class="actions"><button class="mini green">Approuver</button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card section" style="margin-top:16px">
+          <div class="section-head"><h3>Brouillon de relance (non envoyé)</h3><span class="link">Fermer</span></div>
+          <div style="background:var(--slate-50);border:1px solid var(--slate-100);border-radius:10px;padding:12px;font-size:12px;color:var(--slate-600);white-space:pre-wrap">Bonjour,
+
+Je me permets de revenir vers vous concernant ma candidature au poste de Financial Accountant au sein de Iberia Solutions SL, envoyée il y a 3 jours.
+
+Je reste disponible pour tout complément d'information ou pour un entretien.
+
+Cordialement,</div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="screen-settings" class="hidden">
+        <div class="page-head">
+          <div>
+            <h2>Réglages</h2>
+            <p>La clé API reste côté serveur, chiffrée. Les garde-fous des agents sont modifiables sans code.</p>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="card section">
+            <div class="section-head"><h3>Fournisseur LLM</h3><span class="tag">mode : mock</span></div>
+            <div style="font-size:11.5px;color:var(--slate-500);margin-bottom:12px">Clé actuelle : <b style="font-family:ui-monospace,Consolas,monospace">sk-t…7890</b></div>
+            <div class="field" style="margin-bottom:12px"><label>Nouvelle clé API</label><input class="input" type="password" value="••••••••••••••••" readonly><div class="hint">Laisser vide pour conserver la clé existante.</div></div>
+            <div class="form-grid two">
+              <div class="field"><label>Modèle</label><input class="input" value="deepseek-chat" readonly></div>
+              <div class="field"><label>Budget mensuel (USD)</label><input class="input" value="15" readonly></div>
+            </div>
+            <div class="field" style="margin-top:12px"><label>URL de base</label><input class="input" value="https://api.deepseek.com" readonly></div>
+            <div style="margin-top:14px;display:flex;gap:9px"><button class="btn btn-primary">Enregistrer</button><button class="btn btn-ghost">Tester la connexion</button></div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="card section">
+              <h3 style="margin:0 0 4px;font-size:14px">Garde-fous des agents</h3>
+              <div class="agents-list">
+                <div class="agent-line"><span>Cycles ATS maximum</span><span class="num">3</span></div>
+                <div class="agent-line"><span>Reprises Quality Controller</span><span class="num">1</span></div>
+                <div class="agent-line"><span>Score ATS cible</span><span class="num">80</span></div>
+                <div class="agent-line"><span>Offres max par run</span><span class="num">40</span></div>
+                <div class="agent-line"><span>Documents max par run</span><span class="num">3</span></div>
+              </div>
+              <div style="font-size:10.5px;color:var(--slate-400);margin-top:10px">Mode LLM : <b style="font-family:ui-monospace,Consolas,monospace">mock</b> (défini par l'environnement serveur).</div>
+            </div>
+            <div class="card section">
+              <h3 style="margin:0 0 2px;font-size:14px">Sources</h3>
+              <div class="sources">
+                <div class="source-line"><span>Greenhouse</span><span class="auto">automatisé</span></div>
+                <div class="source-line"><span>Lever</span><span class="auto">automatisé</span></div>
+                <div class="source-line"><span>Recruitee</span><span class="auto">automatisé</span></div>
+                <div class="source-line"><span>Flux RSS</span><span class="auto">automatisé</span></div>
+                <div class="source-line"><span>InfoJobs</span><span class="assist">assisté</span></div>
+                <div class="source-line"><span>LinkedIn Jobs</span><span class="assist">assisté</span></div>
+                <div class="source-line"><span>Indeed</span><span class="assist">assisté</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GENERIC PLACEHOLDER FOR OTHER SCREENS -->
+      <section id="screen-placeholder" class="hidden">
+        <div class="page-head">
+          <div><h2 id="ph-title">Écran</h2><p id="ph-desc">Cet écran existe dans l'application Next.js. L'aperçu statique présente les écrans principaux.</p></div>
+        </div>
+        <div class="card section" style="text-align:center;padding:48px 20px;color:var(--slate-500)">
+          <div style="font-size:32px;opacity:.35">▦</div>
+          <p style="margin:10px 0 0;font-weight:650;color:var(--ink)">Aperçu non inclus dans cette maquette</p>
+          <p style="margin:4px 0 0;font-size:12px">Les pages Profil, CV, Entreprises, Offres, Documents, Historique, Agents et Rapports sont implémentées en React/Next.js.</p>
+        </div>
+      </section>
+
+      <div class="foot">JOBHUNTER AI SPAIN · aperçu statique de l'interface · aucune donnée réelle</div>
+    </main>
+  </div>
+</div>
+
+<script>
+  const titles = {
+    dashboard: ["Tableau de bord", ""],
+    matches: ["Matching", ""],
+    criteria: ["Critères de recherche", ""],
+    applications: ["Candidatures", ""],
+    settings: ["Réglages", ""],
+    profile: ["Profil professionnel", ""],
+    cv: ["Import du CV", ""],
+    companies: ["Entreprises", ""],
+    jobs: ["Offres d'emploi", ""],
+    documents: ["Documents", ""],
+    history: ["Historique des runs", ""],
+    agents: ["Les 10 agents", ""],
+    reports: ["Rapports", ""]
+  };
+  const known = new Set(["dashboard","matches","criteria","applications","settings"]);
+  const nav = document.getElementById("nav");
+  nav.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-screen]");
+    if (!button) return;
+    const screen = button.dataset.screen;
+    nav.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === button));
+    document.querySelectorAll("main.content > section").forEach(s => s.classList.add("hidden"));
+    if (known.has(screen)) {
+      document.getElementById("screen-" + screen).classList.remove("hidden");
+    } else {
+      document.getElementById("screen-placeholder").classList.remove("hidden");
+      document.getElementById("ph-title").textContent = titles[screen]?.[0] ?? "Écran";
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+</script>
+</body>
+</html>
