@@ -20,7 +20,7 @@ entreprises espagnoles travaillant avec des clients, groupes ou marchés **franc
 | Sources | APIs publiques Greenhouse / Lever / Recruitee / RSS + import assisté |
 | Frontend | Next.js 15 App Router, TypeScript, Tailwind, 13 pages |
 | Infra | Docker Compose (PostgreSQL, Redis, API, worker, beat, frontend, n8n) |
-| Qualité | 75 tests backend exécutés avec succès en `LLM_MODE=mock` |
+| Qualité | 81 tests backend exécutés avec succès en `LLM_MODE=mock` |
 | Conformité | RGPD (export, effacement, audit, chiffrement des clés, minimisation) |
 
 Documentation détaillée : [`docs/`](docs/) — architecture, agents et prompts, base,
@@ -56,8 +56,9 @@ $env:PYTHONPATH = (Get-Location).Path
 ..\.venv\Scripts\python.exe scripts\seed.py
 ```
 
-Cela crée `demo@jobhunter.local` / `DemoPassword123!`, un profil validé, des critères
-et deux offres importées.
+Cela crée `demo@jobhunter.local` / `DemoPassword123!`, un profil validé et des critères
+pointant vers des boards ATS publics. Aucune offre fictive n'est importée : pour
+collecter de vraies offres, voir `scripts/fetch_jobs.py` plus bas.
 
 ### Lancer une recherche complète hors ligne
 
@@ -107,7 +108,7 @@ $env:PYTHONPATH = (Get-Location).Path
 ..\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Résultat vérifié dans cet environnement : **75 passed**.
+Résultat vérifié dans cet environnement : **81 passed**.
 
 Couverture réelle :
 
@@ -320,7 +321,7 @@ Détail : [`docs/06-compliance.md`](docs/06-compliance.md).
 
 | Élément | Statut |
 |---|---|
-| Tests backend (75) | ✅ exécutés |
+| Tests backend (77) | ✅ exécutés |
 | Pipeline complet mock (matchs, 4 CV DOCX, 2 lettres, QC) | ✅ exécuté via `scripts/run_search.py` |
 | TokenHarbor en mode `live` | ✅ vérifié (`/settings/llm/test` + import CV réel) |
 | Import CV via TokenHarbor → profil structuré | ✅ 11 ans, 5 expériences, 3 formations correctes |
@@ -363,7 +364,7 @@ backend/
     workers/              Celery
   alembic/                Migration initiale
   scripts/                seed.py, run_search.py, repair_profiles.py
-  tests/                  75 tests
+  tests/                  77 tests
 frontend/
   app/                    14 pages (dont /login)
   components/             AppShell, Sidebar, tables, badges, formulaires

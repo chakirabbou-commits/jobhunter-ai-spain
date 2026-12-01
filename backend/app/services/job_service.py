@@ -82,6 +82,13 @@ def rematch(db: Session, *, user: User, job: Job) -> JobMatch:
         match = JobMatch(job_id=job.id, profile_id=profile_row.id, search_config_id=config.id)
         db.add(match)
 
+    _apply_match(match, result, normalized)
+    db.commit()
+    db.refresh(match)
+    return match
+
+
+def _apply_match(match: JobMatch, result: dict, normalized: NormalizedJob) -> None:
     match.score = result["score"]
     match.subscores = result["subscores"]
     match.weights_snapshot = result["weights_snapshot"]
@@ -92,9 +99,45 @@ def rematch(db: Session, *, user: User, job: Job) -> JobMatch:
     match.rationale = fallback_rationale(normalized, result)
     match.recommendation = Recommendation(result["recommendation"])
     match.score_flags = result.get("language_flags", [])
+
+
+def ensure_matches(
+    db: Session, *, user: User, jobs: list[Job], config=None
+) -> dict[uuid.UUID, JobMatch]:
+    """Recalcule les matchs des offres fournies avec les critères courants.
+
+    Utilisé par la page Matching pour rester aligné sur les offres réellement
+    trouvées (scoring déterministe, aucun appel LLM).
+    """
+    profile_row = require_active_profile(db, user.id)
+    profile = profile_to_schema(profile_row)
+    config = config or get_or_create_default(db, user)
+    criteria = get_current_criteria(db, config)
+    weights = get_weights(db, user.id).as_dict()
+
+    existing = {
+        match.job_id: match
+        for match in db.scalars(
+            select(JobMatch).where(
+                JobMatch.profile_id == profile_row.id,
+                JobMatch.search_config_id == config.id,
+            )
+        )
+    }
+
+    result_map: dict[uuid.UUID, JobMatch] = {}
+    for job in jobs:
+        normalized = job_to_normalized(job)
+        scoring = score_job(profile, normalized, criteria, weights)
+        match = existing.get(job.id)
+        if match is None:
+            match = JobMatch(job_id=job.id, profile_id=profile_row.id, search_config_id=config.id)
+            db.add(match)
+        _apply_match(match, scoring, normalized)
+        result_map[job.id] = match
+
     db.commit()
-    db.refresh(match)
-    return match
+    return result_map
 
 
 def get_match_for_job(db: Session, *, user: User, job_id: uuid.UUID) -> JobMatch | None:

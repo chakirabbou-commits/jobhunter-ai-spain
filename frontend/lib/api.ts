@@ -29,10 +29,18 @@ export function clearToken(): void {
   window.localStorage.removeItem(TOKEN_KEY);
 }
 
+function appBasePath(): string {
+  if (typeof window === "undefined") return "";
+  // GitHub Pages sert l'app sous /jobhunter-ai-spain ; localhost et tunnel sous /.
+  const match = window.location.pathname.match(/^\/jobhunter-ai-spain(\/|$)/);
+  return match ? "/jobhunter-ai-spain" : "";
+}
+
 function redirectToLogin(): void {
   if (typeof window === "undefined") return;
-  if (window.location.pathname !== "/login") {
-    window.location.href = "/login";
+  const loginPath = `${appBasePath()}/login`;
+  if (window.location.pathname !== loginPath && window.location.pathname !== `${loginPath}/`) {
+    window.location.href = loginPath;
   }
 }
 

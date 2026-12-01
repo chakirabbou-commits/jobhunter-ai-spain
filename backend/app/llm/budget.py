@@ -41,11 +41,11 @@ class RunBudget:
         return self.tokens_in + self.tokens_out
 
     def ensure_capacity(self) -> None:
-        if self.total_tokens >= self.max_tokens:
+        if self.max_tokens and self.total_tokens >= self.max_tokens:
             raise BudgetExceededError(
                 f"Limite de tokens atteinte pour ce run ({self.total_tokens}/{self.max_tokens})."
             )
-        if self.cost_usd >= self.max_cost_usd:
+        if self.max_cost_usd and self.cost_usd >= self.max_cost_usd:
             raise BudgetExceededError(
                 f"Budget de run atteint ({self.cost_usd:.4f}/{self.max_cost_usd:.2f} USD)."
             )

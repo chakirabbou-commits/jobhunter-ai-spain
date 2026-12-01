@@ -19,6 +19,7 @@ from app.agents.cv_analyst import CvAnalystAgent
 from app.core.config import settings
 from app.core.crypto import decrypt_secret
 from app.core.errors import BudgetExceededError, NotFoundError
+from app.core.urls import is_placeholder_url
 from app.db.models import (
     AgentName,
     AgentRun,
@@ -327,12 +328,15 @@ def _persist_companies(db: Session, companies: list[dict[str, Any]]) -> dict[str
                 )
             )
             if exists is None:
+                source_url = ev.get("source_url")
+                if is_placeholder_url(source_url):
+                    source_url = None
                 db.add(
                     CompanyEvidence(
                         company_id=company.id,
                         claim_type=str(ev.get("claim_type", "other")),
                         quote=quote[:2000],
-                        source_url=ev.get("source_url"),
+                        source_url=source_url,
                         verified_at=utcnow() if company.status == EvidenceStatus.VERIFIED else None,
                     )
                 )

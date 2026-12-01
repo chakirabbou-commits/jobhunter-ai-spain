@@ -28,6 +28,65 @@ def _csv(value: str | None) -> list[str]:
     return [part.strip() for part in (value or "").split(",") if part.strip()]
 
 
+def _resolve_perimeter(
+    db: DbSession,
+    user: CurrentUser,
+    *,
+    config_id: uuid.UUID | None,
+    countries: str | None,
+    cities: str | None,
+    city: str | None,
+    french_only: bool,
+) -> tuple[list[str], list[str], bool, bool]:
+    """Retourne (pays cibles, normes de villes, toutes les villes, français requis)."""
+    target_countries = [item.upper() for item in _csv(countries)]
+    target_cities = _csv(cities)
+    if city:
+        target_cities = [city]
+    required_french = french_only
+
+    if config_id is not None:
+        config = criteria_service.get_config(db, user.id, config_id)
+        criteria = criteria_service.get_current_criteria(db, config)
+        if not target_countries:
+            target_countries = [item.upper() for item in criteria.countries]
+        if not target_cities:
+            target_cities = list(criteria.cities)
+        required_french = required_french or criteria.french_requirement == "required"
+
+    target_city_norms = [
+        taxonomy.normalize_text(item) for item in target_cities if item and item != "*"
+    ]
+    if any(item == "*" for item in target_cities):
+        target_city_norms = []
+    return target_countries, target_city_norms, not target_city_norms, required_french
+
+
+def _job_in_perimeter(
+    job: Job,
+    *,
+    target_countries: list[str],
+    target_city_norms: list[str],
+    include_remote: bool,
+    required_french: bool,
+) -> bool:
+    city_norm = taxonomy.normalize_text(job.city or "")
+    remote_value = (
+        job.remote_type.value if hasattr(job.remote_type, "value") else str(job.remote_type or "")
+    ).lower()
+    is_remote = remote_value == "remote" or "remote" in city_norm or "anywhere" in city_norm
+    if target_countries and job.country.upper() not in target_countries and not is_remote:
+        return False
+    if target_city_norms:
+        if not (is_remote and include_remote) and not any(
+            target in city_norm for target in target_city_norms
+        ):
+            return False
+    if required_french and not (job.french_required or job.french_desired):
+        return False
+    return True
+
+
 @router.get("", response_model=list[JobOut])
 def list_jobs(
     user: CurrentUser,
@@ -57,43 +116,27 @@ def list_jobs(
     stmt = stmt.order_by(Job.first_seen_at.desc()).limit(1000)
     jobs = list(db.scalars(stmt))
 
-    target_countries = [item.upper() for item in _csv(countries)]
-    target_cities = _csv(cities)
-    if city:
-        target_cities = [city]
-    required_french = french_only
+    target_countries, target_city_norms, _, required_french = _resolve_perimeter(
+        db,
+        user,
+        config_id=config_id,
+        countries=countries,
+        cities=cities,
+        city=city,
+        french_only=french_only,
+    )
 
-    if config_id is not None:
-        config = criteria_service.get_config(db, user.id, config_id)
-        criteria = criteria_service.get_current_criteria(db, config)
-        if not target_countries:
-            target_countries = [item.upper() for item in criteria.countries]
-        if not target_cities:
-            target_cities = list(criteria.cities)
-        required_french = required_french or criteria.french_requirement == "required"
-
-    target_city_norms = [taxonomy.normalize_text(item) for item in target_cities if item and item != "*"]
-    if any(item == "*" for item in target_cities):
-        target_city_norms = []
-
-    def matches(job: Job) -> bool:
-        city_norm = taxonomy.normalize_text(job.city or "")
-        remote_value = (
-            job.remote_type.value if hasattr(job.remote_type, "value") else str(job.remote_type or "")
-        ).lower()
-        is_remote = remote_value == "remote" or "remote" in city_norm or "anywhere" in city_norm
-        if target_countries and job.country.upper() not in target_countries and not is_remote:
-            return False
-        if target_city_norms:
-            if not (is_remote and include_remote) and not any(
-                target in city_norm for target in target_city_norms
-            ):
-                return False
-        if required_french and not (job.french_required or job.french_desired):
-            return False
-        return True
-
-    filtered = [job for job in jobs if matches(job)]
+    filtered = [
+        job
+        for job in jobs
+        if _job_in_perimeter(
+            job,
+            target_countries=target_countries,
+            target_city_norms=target_city_norms,
+            include_remote=include_remote,
+            required_french=required_french,
+        )
+    ]
     return out(list[JobOut], filtered[offset : offset + limit])
 
 
@@ -103,22 +146,71 @@ def list_matches(
     db: DbSession,
     min_score: float = Query(0, ge=0, le=100),
     limit: int = Query(50, ge=1, le=200),
+    city: str | None = None,
+    cities: str | None = None,
+    countries: str | None = None,
+    config_id: uuid.UUID | None = None,
+    french_only: bool = False,
+    include_remote: bool = True,
+    recompute: bool = False,
 ) -> list[MatchWithJob]:
     profile = get_active_profile(db, user.id)
     if profile is None:
         return []
-    matches = db.scalars(
-        select(JobMatch)
-        .where(JobMatch.profile_id == profile.id, JobMatch.score >= min_score)
-        .order_by(JobMatch.score.desc())
-        .limit(limit)
-    ).all()
+    profile_id = profile.id
+
+    target_countries, target_city_norms, _, required_french = _resolve_perimeter(
+        db,
+        user,
+        config_id=config_id,
+        countries=countries,
+        cities=cities,
+        city=city,
+        french_only=french_only,
+    )
+
+    if recompute:
+        # Aligne les matchs sur les offres réellement trouvées (scoring déterministe).
+        jobs = list(db.scalars(select(Job).order_by(Job.first_seen_at.desc()).limit(1000)))
+        perimeter_jobs = [
+            job
+            for job in jobs
+            if _job_in_perimeter(
+                job,
+                target_countries=target_countries,
+                target_city_norms=target_city_norms,
+                include_remote=include_remote,
+                required_french=required_french,
+            )
+        ]
+        config = (
+            criteria_service.get_config(db, user.id, config_id) if config_id is not None else None
+        )
+        job_service.ensure_matches(db, user=user, jobs=perimeter_jobs, config=config)
+
+    stmt = select(JobMatch).where(JobMatch.profile_id == profile_id)
+    if config_id is not None:
+        stmt = stmt.where(JobMatch.search_config_id == config_id)
+    matches = db.scalars(stmt.order_by(JobMatch.score.desc()).limit(500)).all()
+
     result: list[MatchWithJob] = []
     for match in matches:
+        if float(match.score) < min_score:
+            continue
         job = db.get(Job, match.job_id)
         if job is None:
             continue
+        if not _job_in_perimeter(
+            job,
+            target_countries=target_countries,
+            target_city_norms=target_city_norms,
+            include_remote=include_remote,
+            required_french=required_french,
+        ):
+            continue
         result.append(MatchWithJob(match=out(MatchOut, match), job=out(JobOut, job)))
+        if len(result) >= limit:
+            break
     return result
 
 

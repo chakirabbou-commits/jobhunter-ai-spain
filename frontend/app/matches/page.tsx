@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { PageHeader } from "@/components/PageHeader";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { api, type ApiError } from "@/lib/api";
-import type { MatchWithJob } from "@/lib/types";
+import { COUNTRY_LABELS } from "@/lib/constants";
+import type { MatchWithJob, SearchConfig, SearchConfigDetail } from "@/lib/types";
 
 const DIMENSIONS: Array<[string, string]> = [
   ["experience", "Expérience"],
@@ -19,23 +20,98 @@ const DIMENSIONS: Array<[string, string]> = [
 export default function MatchesPage() {
   const [matches, setMatches] = useState<MatchWithJob[]>([]);
   const [minScore, setMinScore] = useState(65);
+  const [configId, setConfigId] = useState<string | null>(null);
+  const [perimeter, setPerimeter] = useState<{ countries: string[]; cities: string[] }>({
+    countries: [],
+    cities: [],
+  });
   const [error, setError] = useState<string | null>(null);
 
+  const load = useCallback(async () => {
+    if (!configId) return;
+    try {
+      const params = new URLSearchParams({
+        min_score: String(minScore),
+        limit: "100",
+        config_id: configId,
+        recompute: "true",
+      });
+      const data = await api<MatchWithJob[]>(`/jobs/matches?${params.toString()}`);
+      setMatches(data);
+      setError(null);
+    } catch (err) {
+      setError((err as ApiError).message);
+    }
+  }, [configId, minScore]);
+
   useEffect(() => {
-    api<MatchWithJob[]>(`/jobs/matches?min_score=${minScore}&limit=100`)
-      .then((data) => {
-        setMatches(data);
-        setError(null);
-      })
-      .catch((err: ApiError) => setError(err.message));
-  }, [minScore]);
+    async function loadConfig() {
+      try {
+        const configs = await api<SearchConfig[]>("/search-configs");
+        const active = configs.find((item) => item.is_active) ?? configs[0];
+        if (!active) return;
+        const detail = await api<SearchConfigDetail>(`/search-configs/${active.id}`);
+        setConfigId(active.id);
+        setPerimeter({
+          countries: detail.criteria.countries,
+          cities: detail.criteria.cities,
+        });
+      } catch (err) {
+        setError((err as ApiError).message);
+      }
+    }
+    void loadConfig();
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    function refresh() {
+      void load();
+    }
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [load]);
 
   return (
     <>
       <PageHeader
         title="Matching"
         description="Le score est calculé par code, jamais par le LLM. Le LLM ne fournit que l'explication."
+        actions={
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+          >
+            Actualiser
+          </button>
+        }
       />
+
+      <div className="mb-4 rounded-xl border border-brand-100 bg-brand-50/50 px-4 py-3 text-xs text-slate-600">
+        <p className="font-semibold text-ink">Périmètre appliqué (issu des critères)</p>
+        <p className="mt-1">
+          Pays :{" "}
+          <span className="font-medium">
+            {perimeter.countries.map((code) => COUNTRY_LABELS[code] ?? code).join(", ") || "—"}
+          </span>
+          {" "}· Villes :{" "}
+          <span className="font-medium">
+            {perimeter.cities.length
+              ? `${perimeter.cities.slice(0, 8).join(", ")}${
+                  perimeter.cities.length > 8 ? ` (+${perimeter.cities.length - 8})` : ""
+                }`
+              : "toutes"}
+          </span>
+        </p>
+      </div>
 
       <div className="mb-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
         <span className="font-medium text-slate-700">Score minimum</span>

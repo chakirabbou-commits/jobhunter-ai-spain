@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from typing import Any, TypeVar
 
 import httpx
@@ -74,6 +75,7 @@ class DeepSeekProvider(LLMProvider):
         )
         self.timeout = timeout or settings.llm_timeout_seconds
         self.max_retries = max_retries or settings.llm_max_retries
+        self._model_checked = False
         if not self.api_key:
             raise LLMUnavailableError(
                 f"{provider_name.upper()}_API_KEY manquante : impossible d'utiliser LLM_MODE=live."
@@ -81,6 +83,36 @@ class DeepSeekProvider(LLMProvider):
 
     def _estimate_cost(self, tokens_in: int, tokens_out: int) -> float:
         return (tokens_in / 1_000_000) * self.price_in + (tokens_out / 1_000_000) * self.price_out
+
+    async def _ensure_model_valid(self) -> None:
+        """TokenHarbor : si un libellé a été saisi au lieu de l'ID, on le corrige."""
+        if self.name != "tokenharbor" or self._model_checked:
+            return
+        self._model_checked = True
+        try:
+            async with httpx.AsyncClient(timeout=15) as client:
+                response = await client.get(
+                    f"{self.base_url}/models",
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                )
+                if response.status_code != 200:
+                    return
+                items = response.json().get("data", [])
+        except Exception:  # noqa: BLE001 - ne bloque pas l'appel principal
+            return
+
+        if any(str(item.get("id")) == self.model for item in items):
+            return
+
+        def norm(value: Any) -> str:
+            return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
+
+        wanted = norm(self.model)
+        for item in items:
+            if norm(item.get("id")) == wanted or norm(item.get("label")) == wanted:
+                logger.info("Modèle TokenHarbor résolu : %s → %s", self.model, item.get("id"))
+                self.model = str(item.get("id"))
+                return
 
     async def _post(self, body: dict[str, Any]) -> dict[str, Any]:
         headers = {
@@ -135,6 +167,7 @@ class DeepSeekProvider(LLMProvider):
         payload: dict[str, Any],
         output_model: type[T],
     ) -> LLMResult:
+        await self._ensure_model_valid()
         body = {
             "model": self.model,
             "messages": self._build_messages(system, payload),
@@ -165,6 +198,7 @@ class DeepSeekProvider(LLMProvider):
         )
 
     async def complete_text(self, *, task: str, system: str, payload: dict[str, Any]) -> LLMResult:
+        await self._ensure_model_valid()
         body = {
             "model": self.model,
             "messages": self._build_messages(system, payload),

@@ -3,12 +3,37 @@
 from __future__ import annotations
 
 import io
+import uuid
 
 from docx import Document
+from sqlalchemy import select
 
 from app.core.crypto import decrypt_secret, mask_secret
-from app.db.models import Job, ProviderSetting
+from app.db.models import (
+    Company,
+    CompanyEvidence,
+    Job,
+    JobMatch,
+    Profile,
+    ProviderSetting,
+    User,
+)
 from app.matching.dedupe import description_hash
+
+
+def _make_company(db, **overrides) -> Company:
+    name = overrides.pop("name", "Iberia Solutions SL")
+    company = Company(
+        name=name,
+        normalized_name=name.lower().replace(" ", "-"),
+        city=overrides.pop("city", "Madrid"),
+        country=overrides.pop("country", "ES"),
+        **overrides,
+    )
+    db.add(company)
+    db.commit()
+    db.refresh(company)
+    return company
 
 
 def _make_job(db, **overrides) -> Job:
@@ -426,6 +451,174 @@ def test_prepare_job_generates_cv_and_letter(client, auth_headers, db) -> None:
     )
     assert documents.status_code == 200
     assert len(documents.json()) >= 2
+
+
+def test_companies_follow_search_config_perimeter(client, auth_headers, db) -> None:
+    config = client.post(
+        "/api/v1/search-configs",
+        headers=auth_headers,
+        json={
+            "name": "Périmètre entreprises",
+            "criteria": {"cities": ["Madrid"], "countries": ["ES"]},
+        },
+    )
+    config_id = config.json()["id"]
+
+    madrid = _make_company(db, name="Madrid Finance SL", city="Madrid", country="ES")
+    _make_company(db, name="Berlin Finance GmbH", city="Berlin", country="DE")
+
+    response = client.get(f"/api/v1/companies?config_id={config_id}", headers=auth_headers)
+    assert response.status_code == 200, response.text
+    names = {item["name"] for item in response.json()}
+    assert "Madrid Finance SL" in names
+    assert "Berlin Finance GmbH" not in names
+
+    # Une entreprise sans ville mais avec une offre à Madrid reste visible.
+    blank = _make_company(db, name="Sans Ville SA", city=None, country="ES")
+    job = _make_job(
+        db,
+        title="Accountant",
+        company_name_raw=blank.name,
+        city="Madrid",
+        source_url="https://example.com/blank-company",
+    )
+    job.company_id = blank.id
+    db.commit()
+
+    response = client.get(f"/api/v1/companies?config_id={config_id}", headers=auth_headers)
+    names = {item["name"] for item in response.json()}
+    assert "Sans Ville SA" in names
+
+
+def test_matches_follow_search_config_perimeter(
+    client, auth_headers, db, user_credentials
+) -> None:
+    user = db.scalar(select(User).where(User.email == user_credentials["email"]))
+    profile = Profile(user_id=user.id)
+    db.add(profile)
+    db.commit()
+    db.refresh(profile)
+
+    config = client.post(
+        "/api/v1/search-configs",
+        headers=auth_headers,
+        json={
+            "name": "Périmètre matching",
+            "criteria": {"cities": ["Madrid"], "countries": ["ES"]},
+        },
+    )
+    assert config.status_code == 201, config.text
+    config_id = uuid.UUID(config.json()["id"])
+
+    madrid = _make_job(db, title="Madrid Accountant", city="Madrid")
+    berlin = _make_job(
+        db,
+        title="Berlin Accountant",
+        city="Berlin, Germany",
+        source_url="https://example.com/berlin-match",
+    )
+    for job, score in ((madrid, 90), (berlin, 88)):
+        db.add(
+            JobMatch(
+                job_id=job.id,
+                profile_id=profile.id,
+                search_config_id=config_id,
+                score=score,
+            )
+        )
+    db.commit()
+
+    response = client.get(f"/api/v1/jobs/matches?min_score=0&config_id={config_id}", headers=auth_headers)
+    assert response.status_code == 200, response.text
+    titles = {item["job"]["title"] for item in response.json()}
+    assert "Madrid Accountant" in titles
+    assert "Berlin Accountant" not in titles
+
+
+def test_company_evidence_rejects_placeholder_url(client, auth_headers, db) -> None:
+    company = _make_company(db, name="Placeholder Test SL")
+
+    rejected = client.post(
+        f"/api/v1/companies/{company.id}/evidence",
+        headers=auth_headers,
+        json={
+            "claim_type": "job_offer",
+            "quote": "Français apprécié.",
+            "source_url": "https://example.es/offres/financial-accountant-madrid",
+        },
+    )
+    assert rejected.status_code == 422, rejected.text
+
+    accepted = client.post(
+        f"/api/v1/companies/{company.id}/evidence",
+        headers=auth_headers,
+        json={
+            "claim_type": "job_offer",
+            "quote": "Français apprécié.",
+            "source_url": "https://n26.com/en-eu/careers/positions/8203962",
+        },
+    )
+    assert accepted.status_code == 201, accepted.text
+
+    # Une preuve de démo insérée directement reste masquée à l'affichage.
+    db.add(
+        CompanyEvidence(
+            company_id=company.id,
+            claim_type="job_offer",
+            quote="Preuve de démonstration.",
+            source_url="https://example.com/demo",
+        )
+    )
+    db.commit()
+
+    detail = client.get(f"/api/v1/companies/{company.id}", headers=auth_headers)
+    assert detail.status_code == 200, detail.text
+    urls = {item["source_url"] for item in detail.json()["evidence"]}
+    assert "https://example.com/demo" not in urls
+    assert "https://n26.com/en-eu/careers/positions/8203962" in urls
+
+
+def test_matches_recompute_aligns_with_found_offers(
+    client, auth_headers, db, user_credentials
+) -> None:
+    user = db.scalar(select(User).where(User.email == user_credentials["email"]))
+    profile = Profile(
+        user_id=user.id,
+        skills={"accounting": ["month end close"], "finance": [], "audit_tax": [], "reporting": [], "other": []},
+    )
+    db.add(profile)
+    db.commit()
+
+    config = client.post(
+        "/api/v1/search-configs",
+        headers=auth_headers,
+        json={
+            "name": "Recalcul matchs",
+            "criteria": {"cities": ["Madrid"], "countries": ["ES"]},
+        },
+    )
+    assert config.status_code == 201, config.text
+    config_id = config.json()["id"]
+
+    _make_job(db, title="Madrid Accountant", city="Madrid")
+    _make_job(
+        db,
+        title="Berlin Accountant",
+        city="Berlin, Germany",
+        source_url="https://example.com/berlin-recompute",
+    )
+
+    # Aucun match n'existe encore : le recalcul les crée pour les offres trouvées.
+    response = client.get(
+        f"/api/v1/jobs/matches?min_score=0&recompute=true&config_id={config_id}",
+        headers=auth_headers,
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    titles = {item["job"]["title"] for item in payload}
+    assert "Madrid Accountant" in titles
+    assert "Berlin Accountant" not in titles
+    assert payload, "Le recalcul doit produire au moins un match"
 
 
 def test_gdpr_export_and_delete(client, user_credentials) -> None:

@@ -116,6 +116,18 @@ export default function JobsPage() {
     void loadUrls();
   }, [loadUrls]);
 
+  useEffect(() => {
+    function refresh() {
+      void loadJobs();
+    }
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [loadJobs]);
+
   async function importJob(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
