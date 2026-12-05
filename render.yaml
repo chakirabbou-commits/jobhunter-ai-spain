@@ -1,0 +1,55 @@
+# Blueprint Render (offre gratuite) — backend FastAPI JOBHUNTER AI SPAIN.
+#
+# Le frontend reste sur GitHub Pages ; ce service fournit une API à URL STABLE
+# (plus de tunnel Cloudflare qui meurt à chaque redémarrage du PC).
+#
+# Déploiement :
+#   1. Pousser ce fichier sur `main` (déjà fait si vous lisez ceci sur GitHub).
+#   2. render.com > New > Blueprint > sélectionner ce dépôt.
+#   3. Renseigner les variables marquées `sync: false` dans le dashboard.
+#   4. Après le 1er déploiement : Shell Render > `python scripts/seed.py`
+#      (facultatif, crée le compte demo + les critères).
+#
+# Base de données : Neon / Supabase (PostgreSQL gratuit). Voir docs/DEPLOY_FREE.md.
+
+services:
+  - type: web
+    name: jobhunter-ai-spain-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # `python -m uvicorn` ajoute le dossier courant (backend/) au sys.path.
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      # `staging` => les tables sont créées au démarrage (create_all).
+      # Pour passer en vrai `production`, exécutez `alembic upgrade head`
+      # (pre-deploy) puis mettez APP_ENV=production.
+      - key: APP_ENV
+        value: staging
+      - key: PYTHONPATH
+        value: .
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      - key: LLM_MODE
+        value: live
+      - key: LLM_PROVIDER
+        value: tokenharbor
+      - key: TOKENHARBOR_BASE_URL
+        value: https://tokenharbor.ai/v1
+      - key: TOKENHARBOR_MODEL
+        value: deepseek-v4.1-flash:free
+      - key: CORS_ORIGINS
+        value: https://chakirabbou-commits.github.io,http://localhost:3000
+      # Clé de signature JWT générée automatiquement par Render.
+      - key: APP_SECRET_KEY
+        generateValue: true
+      # --- Secrets à saisir dans le dashboard Render (sync: false) ---
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_ENCRYPTION_KEY
+        sync: false
+      - key: TOKENHARBOR_API_KEY
+        sync: false
