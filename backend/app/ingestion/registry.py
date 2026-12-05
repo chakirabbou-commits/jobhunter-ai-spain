@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.ingestion.base import JobSource, SourceQuery
+from app.ingestion.adzuna import AdzunaSource
 from app.ingestion.francetravail import FranceTravailSource
 from app.ingestion.greenhouse import GreenhouseSource
 from app.ingestion.lever import LeverSource
@@ -48,6 +49,8 @@ def build_source(spec: SourceSpec) -> JobSource | None:
         return RssSource(spec.identifier, spec.company_name or "Entreprise (RSS)")
     if kind == "francetravail":
         return FranceTravailSource()
+    if kind == "adzuna":
+        return AdzunaSource(country=spec.identifier or None, company_name=spec.company_name)
     return None
 
 
@@ -89,6 +92,8 @@ _AUTOMATED: list[dict[str, Any]] = [
      "category": "rss", "note": "Flux publiés volontairement par l'éditeur."},
     {"key": "francetravail", "label": "France Travail", "access": "api", "automated": True,
      "category": "public_api", "note": "API officielle gratuite (clés requises)."},
+    {"key": "adzuna", "label": "Adzuna (agrégateur, ETT incluses)", "access": "api", "automated": True,
+     "category": "aggregator", "note": "Offres agrégées (dont ETT) ; clés gratuites developer.adzuna.com."},
     {"key": "manual", "label": "Import manuel / assisté", "access": "manual", "automated": False,
      "category": "manual", "note": "Coller une annonce depuis n'importe quelle plateforme."},
 ]

@@ -273,6 +273,7 @@ async def _collect_jobs(
     query = SourceQuery(
         keywords=criteria.job_titles,
         city=criteria.cities[0] if criteria.cities else None,
+        country=criteria.countries[0].lower() if criteria.countries else None,
         limit=min(limit or criteria.max_jobs_per_run, 20),
     )
     result = await collect(specs, query)

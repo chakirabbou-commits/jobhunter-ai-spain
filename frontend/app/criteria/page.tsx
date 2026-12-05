@@ -237,7 +237,7 @@ export default function CriteriaPage() {
 
             <FormField
               label="Sources automatisées autorisées"
-              hint="Une par ligne : kind:identifier[:nom]. Types acceptés : greenhouse, lever, recruitee, rss."
+              hint="Une par ligne : kind:identifier[:nom]. Types acceptés : greenhouse, lever, recruitee, rss, francetravail, adzuna."
             >
               <textarea
                 className={`${inputClass} min-h-24 font-mono text-xs`}

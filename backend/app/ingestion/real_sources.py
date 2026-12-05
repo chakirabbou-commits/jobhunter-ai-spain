@@ -43,6 +43,9 @@ def default_real_sources() -> list[dict]:
         sources.append({"kind": "greenhouse", "identifier": token, "company_name": company})
     for url, company in RSS_FEEDS:
         sources.append({"kind": "rss", "identifier": url, "company_name": company})
+    # Agrégateur : offres d'agences d'intérim (ETT) et de job boards espagnols.
+    # Nécessite ADZUNA_APP_ID / ADZUNA_APP_KEY (clés gratuites).
+    sources.append({"kind": "adzuna", "identifier": "es", "company_name": "Adzuna ES"})
     return sources
 
 

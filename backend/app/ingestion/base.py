@@ -14,6 +14,7 @@ from app.schemas.agents import NormalizedJob
 class SourceQuery:
     keywords: list[str] = field(default_factory=list)
     city: str | None = None
+    country: str | None = None
     limit: int = 50
 
 

@@ -15,6 +15,23 @@ from app.ingestion.urlbuilder import CATALOG, build_search_urls
 from app.schemas.agents import NormalizedJob
 from app.schemas.criteria import SearchCriteria
 
+
+def test_adzuna_is_an_automated_source() -> None:
+    source = build_source(SourceSpec(kind="adzuna", identifier="es", company_name="Adzuna ES"))
+    assert source is not None
+    assert source.info.key == "adzuna"
+    assert source.info.requires_credentials is True
+    keys = {item["key"] for item in SOURCE_CATALOG}
+    assert "adzuna" in keys
+
+
+def test_criteria_accepts_adzuna_source() -> None:
+    criteria = SearchCriteria(sources=[{"kind": "adzuna", "identifier": "es"}])
+    assert criteria.sources[0]["kind"] == "adzuna"
+
+    with pytest.raises(ValidationError):
+        SearchCriteria(sources=[{"kind": "adzuna-inconnu", "identifier": "es"}])
+
 REQUESTED_PLATFORMS = {
     "indeed",
     "linkedin",
@@ -71,7 +88,7 @@ def test_source_catalog_exposes_requested_platforms() -> None:
     assert {"greenhouse", "lever", "recruitee", "rss", "francetravail", "manual"} <= keys
     assert REQUESTED_PLATFORMS <= keys
     automated = {item["key"] for item in SOURCE_CATALOG if item["automated"]}
-    assert automated == {"greenhouse", "lever", "recruitee", "rss", "francetravail"}
+    assert automated == {"greenhouse", "lever", "recruitee", "rss", "francetravail", "adzuna"}
 
 
 def test_real_ats_catalog_is_usable() -> None:
@@ -79,7 +96,7 @@ def test_real_ats_catalog_is_usable() -> None:
     assert len(sources) >= 10
     criteria = SearchCriteria(sources=sources)
     assert len(criteria.sources) == len(sources)
-    assert all(item["kind"] in {"greenhouse", "rss"} for item in criteria.sources)
+    assert all(item["kind"] in {"greenhouse", "rss", "adzuna"} for item in criteria.sources)
 
     specs = [SourceSpec(kind="francetravail")]
     assert build_source(specs[0]) is not None

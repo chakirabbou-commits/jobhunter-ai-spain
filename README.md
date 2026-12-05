@@ -17,10 +17,10 @@ entreprises espagnoles travaillant avec des clients, groupes ou marchés **franc
 | Base | PostgreSQL 16 + pgvector en cible ; SQLite en développement/test |
 | Matching | Score déterministe pondéré (6 dimensions), explicable et reproductible |
 | Documents | Extraction PDF/DOCX, génération **DOCX + PDF ATS Pro** de CV et lettres en **FR / ES / EN** |
-| Sources | APIs publiques Greenhouse / Lever / Recruitee / RSS + import assisté |
+| Sources | APIs publiques Greenhouse / Lever / Recruitee / RSS / France Travail / **Adzuna** (ETT incluses) + import assisté |
 | Frontend | Next.js 15 App Router, TypeScript, Tailwind, 13 pages |
 | Infra | Docker Compose (PostgreSQL, Redis, API, worker, beat, frontend, n8n) |
-| Qualité | 82 tests backend exécutés avec succès en `LLM_MODE=mock` |
+| Qualité | 86 tests backend exécutés avec succès en `LLM_MODE=mock` |
 | Conformité | RGPD (export, effacement, audit, chiffrement des clés, minimisation) |
 
 Documentation détaillée : [`docs/`](docs/) — architecture, agents et prompts, base,
@@ -108,7 +108,7 @@ $env:PYTHONPATH = (Get-Location).Path
 ..\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Résultat vérifié dans cet environnement : **82 passed**.
+Résultat vérifié dans cet environnement : **86 passed**.
 
 Couverture réelle :
 

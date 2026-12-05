@@ -421,7 +421,8 @@ export default function JobsPage() {
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="font-semibold text-ink">Recherche assistée</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Ouvrez la plateforme, puis collez l&apos;annonce dans l&apos;import. Aucune visite automatisée.
+              Ouvrez la plateforme, puis collez l&apos;annonce dans l&apos;import. Avec Adzuna configuré,
+              les offres de ces plateformes (ETT incluses) arrivent automatiquement dans la liste.
             </p>
             <ul className="mt-3 space-y-2">
               {urls

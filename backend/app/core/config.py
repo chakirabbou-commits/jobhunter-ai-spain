@@ -80,6 +80,11 @@ class Settings(BaseSettings):
     france_travail_client_id: str | None = None
     france_travail_client_secret: str | None = None
 
+    # Adzuna (agrégateur d'offres, couvre l'Espagne, dont les ETT). Clés gratuites.
+    adzuna_app_id: str | None = None
+    adzuna_app_key: str | None = None
+    adzuna_country: str = "es"
+
     # ---- Notifications / n8n ----
     smtp_host: str | None = None
     smtp_port: int = 587
