@@ -38,6 +38,7 @@ export interface SearchCriteria {
   max_jobs_per_run: number;
   exclude_companies: string[];
   sources: Array<{ kind: string; identifier: string; company_name?: string | null }>;
+  agencies: string[];
   notes: string;
 }
 
@@ -267,5 +268,6 @@ export interface SearchUrl {
   label: string;
   url: string;
   access: string;
+  category: string;
   note: string;
 }

@@ -1,5 +1,5 @@
-# Reconstruit l'export statique du frontend avec l'URL d'API donnée
-# puis publie le résultat sur la branche `gh-pages` (GitHub Pages).
+# Reconstruit l'export statique du frontend avec l'URL d'API donnee
+# puis publie le resultat sur la branche `gh-pages` (GitHub Pages).
 #
 # Usage :
 #   .\scripts\deploy_pages.ps1 -ApiUrl "https://jobhunter-ai-spain-api.onrender.com/api/v1"
@@ -25,7 +25,7 @@ Push-Location $frontend
 $env:GITHUB_PAGES = "true"
 $env:NEXT_PUBLIC_API_URL = $api
 & $Npm run build
-if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Le build Next.js a échoué." }
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Le build Next.js a echoue." }
 Pop-Location
 
 Write-Host "== Publication sur gh-pages ==" -ForegroundColor Cyan
@@ -45,4 +45,4 @@ if (-not (Test-Path (Join-Path $worktree ".nojekyll"))) {
 & $Git -C $worktree push origin HEAD:gh-pages
 & $Git -C $root worktree remove --force $worktree
 
-Write-Host "OK — GitHub Pages pointe désormais vers : $api" -ForegroundColor Green
+Write-Host "OK - GitHub Pages pointe maintenant vers : $api" -ForegroundColor Green

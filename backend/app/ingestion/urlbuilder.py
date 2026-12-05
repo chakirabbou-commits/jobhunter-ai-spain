@@ -14,6 +14,30 @@ from urllib.parse import quote_plus
 CATEGORY_JOB_BOARD = "job_board"
 CATEGORY_GIG = "gig"
 CATEGORY_CAREERS = "careers"
+CATEGORY_ETT = "ett"
+
+# Agences d'intérim espagnoles (Empresas de Trabajo Temporal — ETT).
+# Aucune n'expose d'API/RSS public : on fournit donc la vraie page de recherche
+# de chaque agence (recherche assistée, sans scraping). URLs vérifiées (HTTP 200
+# ou 403/429 = existence confirmée, blocage anti-robot côté site).
+ETT_AGENCIES: list[tuple[str, str, str]] = [
+    ("adecco", "Adecco España", "https://www.adecco.es/ofertas-trabajo?keyword={q}"),
+    ("randstad", "Randstad España", "https://www.randstad.es/ofertas-empleo/"),
+    ("manpower", "Manpower España", "https://www.manpower.es/"),
+    ("eurofirms", "Eurofirms", "https://www.eurofirms.es/es/ofertas-de-empleo?keyword={q}"),
+    ("nortempo", "Nortempo", "https://www.nortempo.com/es/ofertas-de-empleo"),
+    ("synergie", "Synergie España", "https://www.synergie.es/"),
+    ("giggroup", "Gi Group España", "https://www.gigroup.es/ofertas-de-empleo?keyword={q}"),
+    ("grupocrit", "Grupo Crit", "https://www.grupocrit.com/ofertas-empleo"),
+    ("iman", "IMAN Temporing", "https://www.imancorp.es/"),
+    ("grupoalliance", "Grupo Alliance", "https://www.grupoalliance.com/ofertas-de-empleo"),
+    ("jobandtalent", "Job&Talent", "https://www.jobandtalent.com/es"),
+    ("ras", "RAS España", "https://www.ras.es/"),
+    ("temporing", "Temporing", "https://www.temporing.es/"),
+]
+
+ETT_AGENCY_IDS: list[str] = [platform for platform, _, _ in ETT_AGENCIES]
+ETT_AGENCY_LABELS: dict[str, str] = {platform: label for platform, label, _ in ETT_AGENCIES}
 
 
 @dataclass
@@ -79,11 +103,6 @@ CATALOG: list[dict] = [
         "welcometothejungle", "Welcome to the Jungle",
         "https://www.welcometothejungle.com/es/jobs?query={q}",
         "assisted", CATEGORY_JOB_BOARD, "Pas d'API publique.",
-    ),
-    _template(
-        "adecco", "Adecco España",
-        "https://www.adecco.es/ofertas-trabajo?keyword={q}",
-        "assisted", CATEGORY_JOB_BOARD, "Cabinet de recrutement ; candidature sur leur site.",
     ),
     _template(
         "milanuncios", "Milanuncios (emploi)",
@@ -184,18 +203,37 @@ CATALOG: list[dict] = [
     ),
 ]
 
+# ---- Agences d'intérim (ETT) ----------------------------------------
+CATALOG.extend(
+    _template(
+        platform,
+        label,
+        url,
+        "assisted",
+        CATEGORY_ETT,
+        "Agence d'intérim (ETT) — page de recherche officielle, import assisté.",
+    )
+    for platform, label, url in ETT_AGENCIES
+)
+
 
 def build_search_urls(
-    keywords: list[str], city: str | None = None, category: str | None = None
+    keywords: list[str],
+    city: str | None = None,
+    category: str | None = None,
+    platforms: list[str] | None = None,
 ) -> list[SearchUrl]:
     q = " ".join(keywords).strip() or "financial accountant"
     q_enc = quote_plus(q)
     q_city = quote_plus(f"{q} {city}" if city else q)
     city_enc = quote_plus(city or "España")
 
+    allowed = {p.strip().lower() for p in platforms} if platforms else None
     urls: list[SearchUrl] = []
     for item in CATALOG:
         if category and item["category"] != category:
+            continue
+        if allowed is not None and item["platform"].lower() not in allowed:
             continue
         urls.append(
             SearchUrl(

@@ -8,9 +8,9 @@ import { FormField, inputClass } from "@/components/FormField";
 import { MultiSelect } from "@/components/MultiSelect";
 import { PageHeader } from "@/components/PageHeader";
 import { api, type ApiError } from "@/lib/api";
-import { COUNTRY_CITIES, COUNTRY_LABELS } from "@/lib/constants";
+import { COUNTRY_CITIES, COUNTRY_LABELS, ETT_AGENCY_LABELS } from "@/lib/constants";
 import { formatDate, formatMoney } from "@/lib/format";
-import type { Job, SearchConfig, SearchConfigDetail, SearchCriteria, SearchUrl } from "@/lib/types";
+import type { AgentRun, Job, RunDetail, SearchConfig, SearchConfigDetail, SearchCriteria, SearchUrl } from "@/lib/types";
 
 interface PreparedJob {
   run_id: string;
@@ -30,6 +30,7 @@ interface PreparedJob {
 export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [urls, setUrls] = useState<SearchUrl[]>([]);
+  const [ettUrls, setEttUrls] = useState<SearchUrl[]>([]);
   const [configId, setConfigId] = useState<string | null>(null);
   const [criteria, setCriteria] = useState<SearchCriteria | null>(null);
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
@@ -39,6 +40,8 @@ export default function JobsPage() {
   const [includeRemote, setIncludeRemote] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [searchStatus, setSearchStatus] = useState<string | null>(null);
   const [preparingId, setPreparingId] = useState<string | null>(null);
   const [prepared, setPrepared] = useState<Record<string, PreparedJob>>({});
   const [languageJob, setLanguageJob] = useState<Job | null>(null);
@@ -108,6 +111,24 @@ export default function JobsPage() {
     }
   }, [query, selectedCities]);
 
+  const loadEttUrls = useCallback(async () => {
+    const agencies = criteria?.agencies ?? [];
+    if (agencies.length === 0) {
+      setEttUrls([]);
+      return;
+    }
+    try {
+      const response = await api<{ urls: SearchUrl[] }>(
+        `/sources/search-urls?q=${encodeURIComponent(query || "financial accountant")}${
+          selectedCities[0] ? `&city=${encodeURIComponent(selectedCities[0])}` : ""
+        }&category=ett&platforms=${encodeURIComponent(agencies.join(","))}`,
+      );
+      setEttUrls(response.urls);
+    } catch {
+      /* confort, pas bloquant */
+    }
+  }, [query, selectedCities, criteria?.agencies]);
+
   useEffect(() => {
     void loadJobs();
   }, [loadJobs]);
@@ -115,6 +136,10 @@ export default function JobsPage() {
   useEffect(() => {
     void loadUrls();
   }, [loadUrls]);
+
+  useEffect(() => {
+    void loadEttUrls();
+  }, [loadEttUrls]);
 
   useEffect(() => {
     function refresh() {
@@ -179,6 +204,40 @@ export default function JobsPage() {
     void prepareJob(job, chosen);
   }
 
+  async function runSearch() {
+    if (searching) return;
+    setSearching(true);
+    setError(null);
+    setSearchStatus("Recherche en cours… (collecte des sources autorisées)");
+    try {
+      const run = await api<AgentRun>("/runs", {
+        method: "POST",
+        json: { workflow: "full_search", search_config_id: configId ?? undefined },
+      });
+      const terminal = new Set(["succeeded", "failed", "cancelled"]);
+      let current: AgentRun = run;
+      const startedAt = Date.now();
+      while (!terminal.has(current.status) && Date.now() - startedAt < 8 * 60 * 1000) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        current = await api<RunDetail>(`/runs/${run.id}`);
+        if (!terminal.has(current.status)) {
+          setSearchStatus("Recherche en cours… (analyse des offres)");
+        }
+      }
+      if (current.status === "failed") {
+        setError(current.error ?? "La recherche a échoué.");
+      }
+      await loadJobs();
+      await loadUrls();
+      await loadEttUrls();
+    } catch (err) {
+      setError((err as ApiError).message);
+    } finally {
+      setSearching(false);
+      setSearchStatus(null);
+    }
+  }
+
   const countryLabels = selectedCountries
     .map((code) => COUNTRY_LABELS[code] ?? code)
     .join(", ");
@@ -201,6 +260,10 @@ export default function JobsPage() {
 
       {error ? (
         <p className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>
+      ) : null}
+
+      {searchStatus ? (
+        <p className="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-700">{searchStatus}</p>
       ) : null}
 
       <div className="mb-4 rounded-xl border border-brand-100 bg-brand-50/50 px-4 py-3 text-xs text-slate-600">
@@ -244,10 +307,12 @@ export default function JobsPage() {
           </label>
           <button
             type="button"
-            onClick={() => void loadJobs()}
-            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            onClick={() => void runSearch()}
+            disabled={searching}
+            className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            title="Relance une collecte sur les sources autorisées puis recharge les offres"
           >
-            Actualiser
+            {searching ? "Recherche…" : "Actualiser (rechercher)"}
           </button>
         </div>
       </div>
@@ -329,21 +394,49 @@ export default function JobsPage() {
           </DataTable>
         </div>
 
-        <aside className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="font-semibold text-ink">Recherche assistée</h3>
-          <p className="mt-1 text-xs text-slate-500">
-            Ouvrez la plateforme, puis collez l&apos;annonce dans l&apos;import. Aucune visite automatisée.
-          </p>
-          <ul className="mt-3 space-y-2">
-            {urls.slice(0, 10).map((url) => (
-              <li key={url.platform}>
-                <a href={url.url} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">
-                  <span className="font-medium text-ink">{url.label}</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] uppercase text-slate-500">{url.access}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+        <aside className="space-y-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="font-semibold text-ink">Agences d&apos;intérim (ETT)</h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Sélectionnées dans vos critères. Ouvrez la page officielle, puis importez l&apos;annonce.
+            </p>
+            {ettUrls.length ? (
+              <ul className="mt-3 space-y-2">
+                {ettUrls.map((url) => (
+                  <li key={url.platform}>
+                    <a href={url.url} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-lg border border-emerald-100 bg-emerald-50/40 px-3 py-2 text-sm hover:bg-emerald-50">
+                      <span className="font-medium text-ink">{ETT_AGENCY_LABELS[url.platform] ?? url.label}</span>
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] uppercase text-emerald-700">ETT</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-xs text-slate-400">
+                Aucune agence activée. Sélectionnez-les dans la page Critères.
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="font-semibold text-ink">Recherche assistée</h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Ouvrez la plateforme, puis collez l&apos;annonce dans l&apos;import. Aucune visite automatisée.
+            </p>
+            <ul className="mt-3 space-y-2">
+              {urls
+                .filter((url) => url.category !== "ett")
+                .slice(0, 10)
+                .map((url) => (
+                  <li key={url.platform}>
+                    <a href={url.url} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">
+                      <span className="font-medium text-ink">{url.label}</span>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] uppercase text-slate-500">{url.access}</span>
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          </div>
         </aside>
       </div>
 

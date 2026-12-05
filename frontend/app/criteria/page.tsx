@@ -6,7 +6,7 @@ import { FormField, inputClass } from "@/components/FormField";
 import { MultiSelect } from "@/components/MultiSelect";
 import { PageHeader } from "@/components/PageHeader";
 import { api, type ApiError } from "@/lib/api";
-import { COUNTRY_CITIES, COUNTRY_LABELS, COUNTRY_OPTIONS } from "@/lib/constants";
+import { COUNTRY_CITIES, COUNTRY_LABELS, COUNTRY_OPTIONS, ETT_AGENCIES, ETT_AGENCY_LABELS } from "@/lib/constants";
 import { formatDateTime } from "@/lib/format";
 import type { CriteriaVersion, SearchConfig, SearchConfigDetail, SearchCriteria } from "@/lib/types";
 
@@ -244,6 +244,19 @@ export default function CriteriaPage() {
                 value={sourcesToText(criteria.sources)}
                 onChange={(event) => update("sources", parseSources(event.target.value))}
                 placeholder={"greenhouse:acme:Acme Spain\nlever:acme\nrss:https://exemple.es/jobs.rss"}
+              />
+            </FormField>
+
+            <FormField
+              label="Agences d'intérim (ETT)"
+              hint="Recherche assistée : l'app fournit la page officielle de l'agence, vous importez l'annonce. Aucun scraping."
+            >
+              <MultiSelect
+                options={ETT_AGENCIES.map((item) => item.id)}
+                value={criteria.agencies ?? []}
+                onChange={(next) => update("agencies", next)}
+                labels={ETT_AGENCY_LABELS}
+                placeholder="Choisir une ou plusieurs agences…"
               />
             </FormField>
 

@@ -203,6 +203,39 @@ def test_sources_catalog_and_search_urls(client, auth_headers) -> None:
     assert linkedin["access"] == "assisted"
 
 
+def test_ett_agencies_are_configurable(client, auth_headers) -> None:
+    agencies = client.get("/api/v1/sources/agencies", headers=auth_headers)
+    assert agencies.status_code == 200, agencies.text
+    ids = {item["id"] for item in agencies.json()["agencies"]}
+    assert {"adecco", "randstad", "manpower", "eurofirms"} <= ids
+
+    filtered = client.get(
+        "/api/v1/sources/search-urls?q=comptable&category=ett&platforms=adecco,randstad",
+        headers=auth_headers,
+    )
+    assert filtered.status_code == 200, filtered.text
+    assert {item["platform"] for item in filtered.json()["urls"]} == {"adecco", "randstad"}
+    assert all(item["access"] == "assisted" for item in filtered.json()["urls"])
+
+    config = client.post(
+        "/api/v1/search-configs",
+        headers=auth_headers,
+        json={"name": "ETT", "criteria": {"agencies": ["adecco", "grupocrit"]}},
+    )
+    assert config.status_code == 201, config.text
+    assert set(config.json()["criteria"]["agencies"]) == {"adecco", "grupocrit"}
+
+    detail = client.get(f"/api/v1/search-configs/{config.json()['id']}", headers=auth_headers)
+    assert set(detail.json()["criteria"]["agencies"]) == {"adecco", "grupocrit"}
+
+    bad = client.post(
+        "/api/v1/search-configs",
+        headers=auth_headers,
+        json={"name": "ETT invalide", "criteria": {"agencies": ["agence-inconnue"]}},
+    )
+    assert bad.status_code == 422, bad.text
+
+
 def test_application_flow_requires_human_approval(client, auth_headers, db) -> None:
     job = _make_job(db)
 

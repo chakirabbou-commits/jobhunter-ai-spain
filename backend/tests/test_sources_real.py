@@ -54,7 +54,7 @@ def test_search_urls_are_real_not_examples() -> None:
     for item in urls:
         assert item.url.startswith("https://")
         assert "example." not in item.url
-        assert "comptable" in item.url or "financial" in item.url or item.category in {"gig", "careers"}
+        assert "comptable" in item.url or "financial" in item.url or item.category in {"gig", "careers", "ett"}
 
 
 def test_urls_are_filterable_by_category() -> None:
@@ -62,6 +62,8 @@ def test_urls_are_filterable_by_category() -> None:
     assert gigs and all(item.category == "gig" for item in gigs)
     careers = build_search_urls(["data entry"], category="careers")
     assert {item.platform for item in careers} == {"fedex", "ups"}
+    ett = build_search_urls(["comptable"], category="ett", platforms=["adecco", "randstad"])
+    assert {item.platform for item in ett} == {"adecco", "randstad"}
 
 
 def test_source_catalog_exposes_requested_platforms() -> None:

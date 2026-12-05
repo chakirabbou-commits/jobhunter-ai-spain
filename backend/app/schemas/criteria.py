@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.ingestion.urlbuilder import ETT_AGENCY_IDS
+
 # Villes normalisées (nom officiel espagnol)
 CITY_CANON: dict[str, str] = {
     "madrid": "Madrid",
@@ -97,7 +99,19 @@ class SearchCriteria(BaseModel):
     exclude_companies: list[str] = Field(default_factory=list)
     # Sources autorisées : [{"kind":"greenhouse","identifier":"acme","company_name":"Acme"}]
     sources: list[dict] = Field(default_factory=list)
+    # Agences d'intérim (ETT) activées pour la recherche assistée (ids du catalogue).
+    agencies: list[str] = Field(default_factory=lambda: list(ETT_AGENCY_IDS))
     notes: str = ""
+
+    @field_validator("agencies")
+    @classmethod
+    def _valid_agencies(cls, v: list[str]) -> list[str]:
+        allowed = set(ETT_AGENCY_IDS)
+        out = [item.strip().lower() for item in v if item and item.strip()]
+        unknown = [item for item in out if item not in allowed]
+        if unknown:
+            raise ValueError(f"Agence d'intérim non supportée: {unknown} (attendu: {sorted(allowed)})")
+        return list(dict.fromkeys(out))
 
     @field_validator("sources")
     @classmethod

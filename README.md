@@ -20,7 +20,7 @@ entreprises espagnoles travaillant avec des clients, groupes ou marchés **franc
 | Sources | APIs publiques Greenhouse / Lever / Recruitee / RSS + import assisté |
 | Frontend | Next.js 15 App Router, TypeScript, Tailwind, 13 pages |
 | Infra | Docker Compose (PostgreSQL, Redis, API, worker, beat, frontend, n8n) |
-| Qualité | 81 tests backend exécutés avec succès en `LLM_MODE=mock` |
+| Qualité | 82 tests backend exécutés avec succès en `LLM_MODE=mock` |
 | Conformité | RGPD (export, effacement, audit, chiffrement des clés, minimisation) |
 
 Documentation détaillée : [`docs/`](docs/) — architecture, agents et prompts, base,
@@ -108,7 +108,7 @@ $env:PYTHONPATH = (Get-Location).Path
 ..\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Résultat vérifié dans cet environnement : **81 passed**.
+Résultat vérifié dans cet environnement : **82 passed**.
 
 Couverture réelle :
 

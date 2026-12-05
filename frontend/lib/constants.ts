@@ -115,3 +115,25 @@ export const SECTOR_OPTIONS = [
 ];
 
 export const CITY_OPTIONS = COUNTRY_CITIES.ES;
+
+// Agences d'intérim espagnoles (ETT) — recherche assistée. Doit rester aligné
+// avec `ETT_AGENCIES` côté backend (app/ingestion/urlbuilder.py).
+export const ETT_AGENCIES: Array<{ id: string; label: string }> = [
+  { id: "adecco", label: "Adecco España" },
+  { id: "randstad", label: "Randstad España" },
+  { id: "manpower", label: "Manpower España" },
+  { id: "eurofirms", label: "Eurofirms" },
+  { id: "nortempo", label: "Nortempo" },
+  { id: "synergie", label: "Synergie España" },
+  { id: "giggroup", label: "Gi Group España" },
+  { id: "grupocrit", label: "Grupo Crit" },
+  { id: "iman", label: "IMAN Temporing" },
+  { id: "grupoalliance", label: "Grupo Alliance" },
+  { id: "jobandtalent", label: "Job&Talent" },
+  { id: "ras", label: "RAS España" },
+  { id: "temporing", label: "Temporing" },
+];
+
+export const ETT_AGENCY_LABELS: Record<string, string> = Object.fromEntries(
+  ETT_AGENCIES.map((item) => [item.id, item.label]),
+);
