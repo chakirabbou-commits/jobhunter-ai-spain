@@ -72,6 +72,25 @@ Sans `--include-imported`, seules les sources autorisées configurées dans les 
 (`sources: [{kind, identifier}]`) sont interrogées. Avec l'option, les offres déjà
 importées sont réutilisées : le pipeline génère alors matchs, CV DOCX et lettres.
 
+### Agences d'intérim (ETT) et job boards via Adzuna
+
+Les ETT (Adecco, Randstad, Crit Interim…) et les job boards espagnols ne publient pas
+d'API/RSS public. Le connecteur **Adzuna** (`kind: adzuna`) récupère leurs offres
+réellement publiées, filtrées par mots-clés + ville + pays des critères. Elles
+apparaissent dans « N offre(s) dans ce périmètre » et dans le Matching.
+
+Clés gratuites sur <https://developer.adzuna.com> puis, dans `backend/.env` :
+
+```
+ADZUNA_APP_ID=...
+ADZUNA_APP_KEY=...
+ADZUNA_COUNTRY=es
+```
+
+Dans les critères : `sources: [{"kind": "adzuna", "identifier": "es"}]` (ajouté par
+défaut par `scripts/seed.py`). Les ETT sont aussi proposées en **recherche assistée**
+(`kind: ett` du catalogue, sélection dans la page Critères).
+
 ### Extraction du CV (expériences et formations)
 
 Le CV ANALYST extrait de façon déterministe (et, en mode `live`, via **TokenHarbor** qui
