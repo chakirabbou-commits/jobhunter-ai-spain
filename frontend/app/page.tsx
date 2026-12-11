@@ -86,7 +86,7 @@ export default function DashboardPage() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
         <StatCard label="Offres trouvées" value={stats?.jobs_found ?? 0} />
         <StatCard label="Compatibles" value={stats?.jobs_compatible ?? 0} hint="score ≥ 65" />
         <StatCard label="Entreprises" value={stats?.companies_identified ?? 0} hint="francophones vérifiées" />

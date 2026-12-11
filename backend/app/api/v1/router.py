@@ -11,6 +11,7 @@ from app.api.v1 import (
     criteria,
     cv,
     documents,
+    insights,
     jobs,
     profile,
     runs,
@@ -33,3 +34,4 @@ api_router.include_router(applications.router)
 api_router.include_router(settings_routes.router)
 api_router.include_router(stats.router)
 api_router.include_router(sources.router)
+api_router.include_router(insights.router)

@@ -214,6 +214,94 @@ def list_matches(
     return result
 
 
+@router.post("/{job_id}/interview")
+def prepare_interview(
+    job_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    language: str = "fr",
+    count: int = Query(10, ge=3, le=20),
+) -> dict:
+    """Génère une base de questions d'entretien adaptées à l'offre et au profil."""
+    job = db.get(Job, job_id)
+    if job is None:
+        raise NotFoundError("Offre introuvable.")
+    profile = get_active_profile(db, user.id)
+
+    missing: list[str] = []
+    if profile is not None:
+        match = db.scalar(
+            select(JobMatch)
+            .where(JobMatch.job_id == job.id, JobMatch.profile_id == profile.id)
+            .order_by(JobMatch.score.desc())
+        )
+        if match is not None:
+            missing = [str(s) for s in (match.missing_skills or [])][:4]
+
+    title = job.title or "ce poste"
+    company = job.company_name_raw or "l'entreprise"
+    skills = [str(s) for s in (job.skills or [])][:5]
+
+    items: list[tuple[str, str, str]] = [
+        (
+            "Parlez-moi de vous et de votre parcours en 2 minutes.",
+            "Ouverture classique attendue par tout recruteur.",
+            "Structure : présent → passé → futur, 90 secondes maximum.",
+        ),
+        (
+            f"Pourquoi ce poste de {title} chez {company} ?",
+            "Motivation et adéquation avec l'offre.",
+            "Reliez 2–3 missions de l'annonce à des réalisations chiffrées.",
+        ),
+    ]
+    for skill in missing:
+        items.append(
+            (
+                f"Avez-vous déjà travaillé avec {skill} ? Comment monteriez-vous en compétence ?",
+                "Compétence manquante détectée dans votre matching.",
+                "Soyez honnête puis proposez un plan d'apprentissage concret et daté.",
+            )
+        )
+    for skill in skills:
+        items.append(
+            (
+                f"Décrivez une situation où vous avez utilisé {skill}.",
+                "Compétence clé demandée par l'offre.",
+                "Méthode STAR : Situation, Tâche, Action, Résultat chiffré.",
+            )
+        )
+    items.extend(
+        [
+            (
+                "Racontez un échec professionnel et ce que vous en avez appris.",
+                "Question comportementale fréquente.",
+                "Choisissez un vrai échec, puis le correctif et le résultat mesurable.",
+            ),
+            (
+                "Quelles sont vos prétentions salariales ?",
+                "Négociation.",
+                "Donnez une fourchette alignée sur le marché espagnol du poste.",
+            ),
+            (
+                "Avez-vous des questions pour nous ?",
+                "Clôture : montre votre intérêt.",
+                "Préparez 2 questions sur l'équipe et les priorités à 90 jours.",
+            ),
+        ]
+    )
+
+    questions = [
+        {"question": q, "why": why, "tip": tip} for q, why, tip in items[:count]
+    ]
+    return {
+        "job_id": str(job.id),
+        "title": title,
+        "company": company,
+        "language": language,
+        "questions": questions,
+    }
+
+
 @router.post("/{job_id}/prepare")
 async def prepare_job(
     job_id: uuid.UUID,

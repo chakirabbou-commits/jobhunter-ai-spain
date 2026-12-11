@@ -20,7 +20,7 @@ entreprises espagnoles travaillant avec des clients, groupes ou marchés **franc
 | Sources | APIs publiques Greenhouse / Lever / Recruitee / RSS / France Travail / **Adzuna** (ETT incluses) + import assisté |
 | Frontend | Next.js 15 App Router, TypeScript, Tailwind, 13 pages |
 | Infra | Docker Compose (PostgreSQL, Redis, API, worker, beat, frontend, n8n) |
-| Qualité | 86 tests backend exécutés avec succès en `LLM_MODE=mock` |
+| Qualité | 87 tests backend exécutés avec succès en `LLM_MODE=mock` |
 | Conformité | RGPD (export, effacement, audit, chiffrement des clés, minimisation) |
 
 Documentation détaillée : [`docs/`](docs/) — architecture, agents et prompts, base,
@@ -127,7 +127,7 @@ $env:PYTHONPATH = (Get-Location).Path
 ..\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Résultat vérifié dans cet environnement : **86 passed**.
+Résultat vérifié dans cet environnement : **87 passed**.
 
 Couverture réelle :
 
@@ -152,7 +152,7 @@ npm run dev
 ```
 
 Pages : dashboard, profil, import CV, critères, entreprises, offres, matching,
-documents, candidatures, historique, agents, réglages, rapports, connexion.
+compétences, documents, candidatures, historique, agents, réglages, rapports, connexion.
 
 ### Installation locale de Node.js
 

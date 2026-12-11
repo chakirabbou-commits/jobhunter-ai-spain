@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { DataTable } from "@/components/DataTable";
 import { FormField, inputClass } from "@/components/FormField";
 import { MultiSelect } from "@/components/MultiSelect";
 import { PageHeader } from "@/components/PageHeader";
+import { ScoreBadge } from "@/components/ScoreBadge";
 import { api, type ApiError } from "@/lib/api";
 import { COUNTRY_CITIES, COUNTRY_LABELS, ETT_AGENCY_LABELS } from "@/lib/constants";
 import { formatDate, formatMoney } from "@/lib/format";
-import type { AgentRun, Job, RunDetail, SearchConfig, SearchConfigDetail, SearchCriteria, SearchUrl } from "@/lib/types";
+import type { AgentRun, Job, MatchWithJob, RunDetail, SearchConfig, SearchConfigDetail, SearchCriteria, SearchUrl } from "@/lib/types";
 
 interface PreparedJob {
   run_id: string;
@@ -46,7 +47,12 @@ export default function JobsPage() {
   const [prepared, setPrepared] = useState<Record<string, PreparedJob>>({});
   const [languageJob, setLanguageJob] = useState<Job | null>(null);
   const [languageSelection, setLanguageSelection] = useState({ fr: true, es: true, en: true });
+  const [interview, setInterview] = useState<{ job: Job; questions: Array<{ question: string; why: string; tip: string }> } | null>(null);
+  const [interviewBusy, setInterviewBusy] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [matchScores, setMatchScores] = useState<Record<string, { score: number; recommendation: string | null }>>({});
+  const autoRan = useRef(false);
   const [form, setForm] = useState({
     source_url: "",
     title: "",
@@ -62,6 +68,14 @@ export default function JobsPage() {
     }
     return Array.from(options);
   }, [selectedCountries]);
+
+  const rankedJobs = useMemo(
+    () =>
+      [...jobs].sort(
+        (a, b) => (matchScores[b.id]?.score ?? -1) - (matchScores[a.id]?.score ?? -1),
+      ),
+    [jobs, matchScores],
+  );
 
   useEffect(() => {
     async function loadConfig() {
@@ -92,7 +106,20 @@ export default function JobsPage() {
     if (frenchOnly) params.set("french_only", "true");
     try {
       setJobs(await api<Job[]>(`/jobs?${params.toString()}`));
+      setLastUpdated(new Date());
       setError(null);
+      try {
+        const matches = await api<MatchWithJob[]>(
+          `/jobs/matches?min_score=0&limit=200&recompute=true&config_id=${configId}`,
+        );
+        const map: Record<string, { score: number; recommendation: string | null }> = {};
+        for (const item of matches) {
+          map[item.job.id] = { score: item.match.score, recommendation: item.match.recommendation };
+        }
+        setMatchScores(map);
+      } catch {
+        /* les scores sont optionnels : la liste reste affichée */
+      }
     } catch (err) {
       setError((err as ApiError).message);
     }
@@ -153,6 +180,32 @@ export default function JobsPage() {
     };
   }, [loadJobs]);
 
+  // Auto-actualisation : recharge la liste toutes les minutes.
+  useEffect(() => {
+    const id = setInterval(() => {
+      void loadJobs();
+    }, 60_000);
+    return () => clearInterval(id);
+  }, [loadJobs]);
+
+  // Au premier affichage : relance une recherche si les données sont anciennes (> 30 min).
+  useEffect(() => {
+    if (!configId || autoRan.current) return;
+    autoRan.current = true;
+    void (async () => {
+      try {
+        const runs = await api<AgentRun[]>("/runs?limit=1");
+        const last = runs[0];
+        const stale =
+          !last || Date.now() - new Date(last.started_at).getTime() > 30 * 60 * 1000;
+        if (stale) await runSearch();
+      } catch {
+        /* silencieux : pas bloquant */
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [configId]);
+
   async function importJob(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -202,6 +255,22 @@ export default function JobsPage() {
     if (!job || chosen.length === 0) return;
     setLanguageJob(null);
     void prepareJob(job, chosen);
+  }
+
+  async function prepareInterview(job: Job) {
+    setInterviewBusy(job.id);
+    setError(null);
+    try {
+      const data = await api<{ questions: Array<{ question: string; why: string; tip: string }> }>(
+        `/jobs/${job.id}/interview`,
+        { method: "POST" },
+      );
+      setInterview({ job, questions: data.questions });
+    } catch (err) {
+      setError((err as ApiError).message);
+    } finally {
+      setInterviewBusy(null);
+    }
   }
 
   async function runSearch() {
@@ -344,18 +413,31 @@ export default function JobsPage() {
       ) : null}
 
       <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
-        <span>{jobs.length} offre(s) dans ce périmètre</span>
-        <span>{includeRemote ? "Offres remote incluses." : "Offres remote exclues."}</span>
+        <span>
+          {jobs.length} offre(s) dans ce périmètre
+          {lastUpdated ? ` · actualisé à ${lastUpdated.toLocaleTimeString()}` : ""}
+        </span>
+        <span>{includeRemote ? "Offres remote incluses." : "Offres remote exclues."} · auto toutes les 60 s</span>
       </div>
+      <p className="mb-3 text-xs text-slate-400">
+        Score de compatibilité 0–100 (déterministe) avant candidature · le score ATS détaillé est calculé à la génération du CV/lettre.
+      </p>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <DataTable columns={["Poste", "Entreprise", "Ville", "Publiée", "Salaire", "Source", "Action"]} empty={jobs.length === 0} emptyLabel="Aucune offre pour ce périmètre. Lancez une collecte ou élargissez les villes.">
-            {jobs.map((job) => (
+          <DataTable columns={["Poste", "Score", "Entreprise", "Ville", "Publiée", "Salaire", "Source", "Action"]} empty={jobs.length === 0} emptyLabel="Aucune offre pour ce périmètre. Lancez une collecte ou élargissez les villes.">
+            {rankedJobs.map((job) => (
               <tr key={job.id} className="hover:bg-slate-50">
                 <td className="px-4 py-3">
                   <p className="font-medium text-ink">{job.title}</p>
                   {job.french_required ? <p className="text-xs text-emerald-700">Français requis</p> : job.french_desired ? <p className="text-xs text-sky-700">Français souhaité</p> : null}
+                </td>
+                <td className="px-4 py-3">
+                  {matchScores[job.id] ? (
+                    <ScoreBadge score={matchScores[job.id].score} />
+                  ) : (
+                    <span className="text-xs text-slate-400">—</span>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-slate-600">{job.company_name_raw}</td>
                 <td className="px-4 py-3 text-slate-600">{job.city ?? "—"}</td>
@@ -387,6 +469,15 @@ export default function JobsPage() {
                         {preparingId === job.id ? "Génération…" : "Valider"}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => void prepareInterview(job)}
+                      disabled={interviewBusy !== null}
+                      className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                      title="Générer des questions d'entretien pour cette offre"
+                    >
+                      {interviewBusy === job.id ? "Préparation…" : "Entretien"}
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -486,6 +577,39 @@ export default function JobsPage() {
                 Générer
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {interview ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4">
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-ink">Préparation d&apos;entretien</h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  {interview.job.title} — {interview.job.company_name_raw}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInterview(null)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              >
+                Fermer
+              </button>
+            </div>
+            <ol className="mt-4 space-y-3">
+              {interview.questions.map((item, index) => (
+                <li key={index} className="rounded-lg border border-slate-200 p-3">
+                  <p className="text-sm font-semibold text-ink">
+                    {index + 1}. {item.question}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">Pourquoi : {item.why}</p>
+                  <p className="mt-1 text-xs text-emerald-700">Conseil : {item.tip}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       ) : null}

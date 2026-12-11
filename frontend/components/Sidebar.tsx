@@ -11,6 +11,7 @@ const NAV = [
   { href: "/companies", label: "Entreprises", icon: "▣" },
   { href: "/jobs", label: "Offres", icon: "▦" },
   { href: "/matches", label: "Matching", icon: "◈" },
+  { href: "/insights", label: "Compétences", icon: "◆" },
   { href: "/documents", label: "Documents", icon: "▧" },
   { href: "/applications", label: "Candidatures", icon: "✓" },
   { href: "/history", label: "Historique", icon: "↻" },

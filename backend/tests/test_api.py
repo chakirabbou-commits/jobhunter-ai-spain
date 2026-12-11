@@ -654,6 +654,54 @@ def test_matches_recompute_aligns_with_found_offers(
     assert payload, "Le recalcul doit produire au moins un match"
 
 
+def test_insights_skills_gap_and_interview(client, auth_headers, db, user_credentials) -> None:
+    user = db.scalar(select(User).where(User.email == user_credentials["email"]))
+    profile = Profile(
+        user_id=user.id,
+        skills={
+            "accounting": ["month end close"],
+            "finance": [],
+            "audit_tax": [],
+            "reporting": [],
+            "other": [],
+        },
+    )
+    db.add(profile)
+    db.commit()
+    db.refresh(profile)
+
+    config = client.post(
+        "/api/v1/search-configs",
+        headers=auth_headers,
+        json={"name": "Compétences", "criteria": {}},
+    )
+    config_id = uuid.UUID(config.json()["id"])
+    job = _make_job(db, title="Financial Controller", city="Madrid")
+    db.add(
+        JobMatch(
+            job_id=job.id,
+            profile_id=profile.id,
+            search_config_id=config_id,
+            score=80,
+            matched_skills=["month end close"],
+            missing_skills=["ifrs", "sap"],
+        )
+    )
+    db.commit()
+
+    gap = client.get(f"/api/v1/insights/skills-gap?config_id={config_id}", headers=auth_headers)
+    assert gap.status_code == 200, gap.text
+    payload = gap.json()
+    assert payload["total_matches"] >= 1
+    assert {"ifrs", "sap"} & {item["skill"] for item in payload["gaps"]}
+
+    interview = client.post(f"/api/v1/jobs/{job.id}/interview", headers=auth_headers)
+    assert interview.status_code == 200, interview.text
+    questions = interview.json()["questions"]
+    assert len(questions) >= 3
+    assert all(item["question"] for item in questions)
+
+
 def test_gdpr_export_and_delete(client, user_credentials) -> None:
     client.post("/api/v1/auth/register", json=user_credentials)
     login = client.post(

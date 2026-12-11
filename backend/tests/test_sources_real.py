@@ -88,7 +88,18 @@ def test_source_catalog_exposes_requested_platforms() -> None:
     assert {"greenhouse", "lever", "recruitee", "rss", "francetravail", "manual"} <= keys
     assert REQUESTED_PLATFORMS <= keys
     automated = {item["key"] for item in SOURCE_CATALOG if item["automated"]}
-    assert automated == {"greenhouse", "lever", "recruitee", "rss", "francetravail", "adzuna"}
+    assert automated == {
+        "greenhouse",
+        "lever",
+        "recruitee",
+        "rss",
+        "francetravail",
+        "adzuna",
+        "arbeitnow",
+        "remotive",
+        "jobicy",
+        "himalayas",
+    }
 
 
 def test_real_ats_catalog_is_usable() -> None:
@@ -96,7 +107,10 @@ def test_real_ats_catalog_is_usable() -> None:
     assert len(sources) >= 10
     criteria = SearchCriteria(sources=sources)
     assert len(criteria.sources) == len(sources)
-    assert all(item["kind"] in {"greenhouse", "rss", "adzuna"} for item in criteria.sources)
+    assert all(
+        item["kind"] in {"greenhouse", "rss", "adzuna", "arbeitnow", "remotive", "jobicy", "himalayas"}
+        for item in criteria.sources
+    )
 
     specs = [SourceSpec(kind="francetravail")]
     assert build_source(specs[0]) is not None

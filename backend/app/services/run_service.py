@@ -277,7 +277,24 @@ async def _collect_jobs(
         limit=min(limit or criteria.max_jobs_per_run, 20),
     )
     result = await collect(specs, query)
-    return [job.model_dump(mode="json") for job in result.jobs], list(result.errors)
+    collected = [job.model_dump(mode="json") for job in result.jobs]
+    # Priorise les sources ciblées (ETT/Espagne) avant de plafonner le volume du run,
+    # pour que les offres pertinentes ne soient pas évincées par des boards mondiaux.
+    priority = {
+        "adzuna": 0,
+        "francetravail": 1,
+        "rss": 2,
+        "remotive": 3,
+        "jobicy": 4,
+        "himalayas": 5,
+        "arbeitnow": 6,
+        "greenhouse": 7,
+        "lever": 8,
+        "recruitee": 9,
+    }
+    collected.sort(key=lambda job: priority.get(str(job.get("source")), 5))
+    cap = max(60, min(criteria.max_jobs_per_run, 200))
+    return collected[:cap], list(result.errors)
 
 
 # --------------------------------------------------------------------------- #

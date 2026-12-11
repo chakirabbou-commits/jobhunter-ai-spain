@@ -46,6 +46,14 @@ def default_real_sources() -> list[dict]:
     # Agrégateur : offres d'agences d'intérim (ETT) et de job boards espagnols.
     # Nécessite ADZUNA_APP_ID / ADZUNA_APP_KEY (clés gratuites).
     sources.append({"kind": "adzuna", "identifier": "es", "company_name": "Adzuna ES"})
+    # Agrégateurs publics sans clé (recherche automatique multi-sites).
+    for kind, label in (
+        ("arbeitnow", "Arbeitnow"),
+        ("remotive", "Remotive"),
+        ("jobicy", "Jobicy"),
+        ("himalayas", "Himalayas"),
+    ):
+        sources.append({"kind": kind, "identifier": "", "company_name": label})
     return sources
 
 

@@ -116,14 +116,25 @@ class SearchCriteria(BaseModel):
     @field_validator("sources")
     @classmethod
     def _valid_sources(cls, v: list[dict]) -> list[dict]:
-        allowed = {"greenhouse", "lever", "recruitee", "rss", "francetravail", "adzuna"}
+        allowed = {
+            "greenhouse",
+            "lever",
+            "recruitee",
+            "rss",
+            "francetravail",
+            "adzuna",
+            "arbeitnow",
+            "remotive",
+            "jobicy",
+            "himalayas",
+        }
         for source in v:
             if not isinstance(source, dict):
                 raise ValueError("Chaque source doit être un objet")
             kind = str(source.get("kind", "")).lower()
             if kind not in allowed:
                 raise ValueError(f"Source non supportée: {kind} (attendu: {sorted(allowed)})")
-            if kind not in ("francetravail", "adzuna") and not source.get("identifier"):
+            if kind not in ("francetravail", "adzuna", "arbeitnow", "remotive", "jobicy", "himalayas") and not source.get("identifier"):
                 raise ValueError("Chaque source doit avoir un 'identifier'")
         return v
 

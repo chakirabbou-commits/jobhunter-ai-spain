@@ -78,8 +78,8 @@ def test_adzuna_maps_offers(monkeypatch) -> None:
     params = _FakeClient.last_call["params"]
     assert params["app_id"] == "app-id"
     assert params["app_key"] == "app-key"
-    assert params["where"] == "Madrid"
-    assert params["what"] == "Contable"
+    assert "where" not in params  # recherche nationale ; le périmètre villes est filtré côté interface
+    assert params["what"] in {"Contable", "Financial Accountant"}
 
     assert len(jobs) == 2
     first = jobs[0]
@@ -96,8 +96,12 @@ def test_adzuna_maps_offers(monkeypatch) -> None:
     assert jobs[1].salary_max is None
 
 
-def test_adzuna_requires_keys() -> None:
-    source = AdzunaSource(app_id="", app_key="")
+def test_adzuna_requires_keys(monkeypatch) -> None:
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "adzuna_app_id", None)
+    monkeypatch.setattr(settings, "adzuna_app_key", None)
+    source = AdzunaSource()
     try:
         asyncio.run(source.fetch(SourceQuery(keywords=["Contable"])))
     except ValueError as exc:

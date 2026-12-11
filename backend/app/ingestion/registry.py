@@ -13,6 +13,12 @@ from typing import Any
 
 from app.ingestion.base import JobSource, SourceQuery
 from app.ingestion.adzuna import AdzunaSource
+from app.ingestion.aggregators import (
+    ArbeitnowSource,
+    HimalayasSource,
+    JobicySource,
+    RemotiveSource,
+)
 from app.ingestion.francetravail import FranceTravailSource
 from app.ingestion.greenhouse import GreenhouseSource
 from app.ingestion.lever import LeverSource
@@ -51,6 +57,14 @@ def build_source(spec: SourceSpec) -> JobSource | None:
         return FranceTravailSource()
     if kind == "adzuna":
         return AdzunaSource(country=spec.identifier or None, company_name=spec.company_name)
+    if kind == "arbeitnow":
+        return ArbeitnowSource()
+    if kind == "remotive":
+        return RemotiveSource()
+    if kind == "jobicy":
+        return JobicySource()
+    if kind == "himalayas":
+        return HimalayasSource()
     return None
 
 
@@ -94,6 +108,14 @@ _AUTOMATED: list[dict[str, Any]] = [
      "category": "public_api", "note": "API officielle gratuite (clés requises)."},
     {"key": "adzuna", "label": "Adzuna (agrégateur, ETT incluses)", "access": "api", "automated": True,
      "category": "aggregator", "note": "Offres agrégées (dont ETT) ; clés gratuites developer.adzuna.com."},
+    {"key": "arbeitnow", "label": "Arbeitnow", "access": "api", "automated": True,
+     "category": "aggregator", "note": "API publique sans clé."},
+    {"key": "remotive", "label": "Remotive", "access": "api", "automated": True,
+     "category": "aggregator", "note": "API publique sans clé (remote)."},
+    {"key": "jobicy", "label": "Jobicy", "access": "api", "automated": True,
+     "category": "aggregator", "note": "API publique sans clé (remote)."},
+    {"key": "himalayas", "label": "Himalayas", "access": "api", "automated": True,
+     "category": "aggregator", "note": "API publique sans clé (remote)."},
     {"key": "manual", "label": "Import manuel / assisté", "access": "manual", "automated": False,
      "category": "manual", "note": "Coller une annonce depuis n'importe quelle plateforme."},
 ]
