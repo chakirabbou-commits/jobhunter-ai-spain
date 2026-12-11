@@ -1,16 +1,16 @@
 # Blueprint Render (offre gratuite) — backend FastAPI JOBHUNTER AI SPAIN.
 #
-# Le frontend reste sur GitHub Pages ; ce service fournit une API à URL STABLE
-# (plus de tunnel Cloudflare qui meurt à chaque redémarrage du PC).
+# Fournit une API à URL STABLE (plus de tunnel Cloudflare qui meurt).
+# Frontend : reste sur GitHub Pages.
 #
 # Déploiement :
-#   1. Pousser ce fichier sur `main` (déjà fait si vous lisez ceci sur GitHub).
-#   2. render.com > New > Blueprint > sélectionner ce dépôt.
-#   3. Renseigner les variables marquées `sync: false` dans le dashboard.
-#   4. Après le 1er déploiement : Shell Render > `python scripts/seed.py`
-#      (facultatif, crée le compte demo + les critères).
+#   1. Pousser ce fichier sur `main`.
+#   2. render.com > New > Blueprint > sélectionner le dépôt.
+#   3. Renseigner les variables `sync: false` (voir docs/DEPLOY_FREE.md).
+#   4. Après déploiement : Shell Render > `python scripts/seed.py`
+#      (facultatif : crée le compte demo + critères).
 #
-# Base de données : Neon / Supabase (PostgreSQL gratuit). Voir docs/DEPLOY_FREE.md.
+# Base de données : Neon / Supabase (PostgreSQL gratuit).
 
 services:
   - type: web
@@ -23,10 +23,10 @@ services:
     # `python -m uvicorn` ajoute le dossier courant (backend/) au sys.path.
     startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
+    autoDeploy: true
     envVars:
       # `staging` => les tables sont créées au démarrage (create_all).
-      # Pour passer en vrai `production`, exécutez `alembic upgrade head`
-      # (pre-deploy) puis mettez APP_ENV=production.
+      # Pour un vrai `production`, lancer `alembic upgrade head` (preDeploy).
       - key: APP_ENV
         value: staging
       - key: PYTHONPATH
@@ -41,6 +41,8 @@ services:
         value: https://tokenharbor.ai/v1
       - key: TOKENHARBOR_MODEL
         value: deepseek-v4.1-flash:free
+      - key: ADZUNA_COUNTRY
+        value: es
       - key: CORS_ORIGINS
         value: https://chakirabbou-commits.github.io,http://localhost:3000
       # Clé de signature JWT générée automatiquement par Render.
@@ -52,4 +54,8 @@ services:
       - key: APP_ENCRYPTION_KEY
         sync: false
       - key: TOKENHARBOR_API_KEY
+        sync: false
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
         sync: false
