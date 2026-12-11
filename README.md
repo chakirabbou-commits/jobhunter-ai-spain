@@ -43,6 +43,16 @@ $env:PYTHONPATH = (Get-Location).Path
 ..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
+> **Windows — serveur qui plante ?** Le `ProactorEventLoop` d'asyncio peut mourir
+> sur une coupure réseau (`OSError WinError 64`). Utilisez alors le lanceur robuste
+> (SelectorEventLoop + redémarrage auto) :
+>
+> ```powershell
+> cd backend
+> $env:PYTHONPATH = (Get-Location).Path
+> ..\.venv\Scripts\python.exe scripts\serve.py
+> ```
+
 > Le chemin du Python 3.12 dépend de votre installation. `py -3.12` fonctionne aussi
 > si le lanceur Windows est installé. Sur macOS/Linux : `python3.12 -m venv .venv`.
 
