@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { DataTable } from "@/components/DataTable";
 import { FormField, inputClass } from "@/components/FormField";
@@ -38,7 +38,7 @@ export default function JobsPage() {
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [frenchOnly, setFrenchOnly] = useState(false);
-  const [includeRemote, setIncludeRemote] = useState(false);
+  const [includeRemote, setIncludeRemote] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -52,7 +52,6 @@ export default function JobsPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [matchScores, setMatchScores] = useState<Record<string, { score: number; recommendation: string | null }>>({});
-  const autoRan = useRef(false);
   const [form, setForm] = useState({
     source_url: "",
     title: "",
@@ -187,24 +186,6 @@ export default function JobsPage() {
     }, 60_000);
     return () => clearInterval(id);
   }, [loadJobs]);
-
-  // Au premier affichage : relance une recherche si les données sont anciennes (> 30 min).
-  useEffect(() => {
-    if (!configId || autoRan.current) return;
-    autoRan.current = true;
-    void (async () => {
-      try {
-        const runs = await api<AgentRun[]>("/runs?limit=1");
-        const last = runs[0];
-        const stale =
-          !last || Date.now() - new Date(last.started_at).getTime() > 30 * 60 * 1000;
-        if (stale) await runSearch();
-      } catch {
-        /* silencieux : pas bloquant */
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [configId]);
 
   async function importJob(event: React.FormEvent) {
     event.preventDefault();
