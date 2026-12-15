@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 import uuid
+from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Query, status
 from sqlalchemy import select
@@ -17,6 +21,24 @@ from app.schemas.api import RunCreate, RunDetail, RunOut, StepOut
 from app.services import audit, criteria_service, profile_service, run_service
 
 router = APIRouter(prefix="/runs", tags=["runs"])
+
+
+def _spawn_full_search(run_id: uuid.UUID) -> None:
+    """Lance la recherche lourde dans un processus séparé (l'API ne se bloque plus)."""
+    backend_dir = Path(__file__).resolve().parents[3]
+    script = backend_dir / "scripts" / "run_once.py"
+    env = os.environ.copy()
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(backend_dir) + (os.pathsep + existing if existing else "")
+    kwargs: dict = {
+        "cwd": str(backend_dir),
+        "env": env,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+    }
+    if sys.platform == "win32":
+        kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+    subprocess.Popen([sys.executable, str(script), str(run_id)], **kwargs)
 
 
 @router.post("", response_model=RunOut, status_code=status.HTTP_202_ACCEPTED)
@@ -48,14 +70,17 @@ def create_run(
     db.commit()
     db.refresh(run)
 
-    background.add_task(
-        _execute_background,
-        str(run.id),
-        str(user.id),
-        str(config.id) if config else None,
-        payload.workflow,
-        payload.profile_id,
-    )
+    if payload.workflow == "full_search":
+        _spawn_full_search(run.id)
+    else:
+        background.add_task(
+            _execute_background,
+            str(run.id),
+            str(user.id),
+            str(config.id) if config else None,
+            payload.workflow,
+            payload.profile_id,
+        )
     return out(RunOut, run)
 
 
