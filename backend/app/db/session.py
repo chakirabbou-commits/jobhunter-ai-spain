@@ -16,7 +16,8 @@ from app.core.config import settings
 
 connect_args: dict = {}
 if settings.is_sqlite:
-    connect_args = {"check_same_thread": False}
+    # timeout élevé = on attend le verrou au lieu d'échouer ("database is locked").
+    connect_args = {"check_same_thread": False, "timeout": 30}
 
 engine: Engine = create_engine(
     settings.database_url,
@@ -39,6 +40,7 @@ if settings.is_sqlite:
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=30000")
         cursor.close()
 
 

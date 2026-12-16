@@ -109,7 +109,7 @@ export default function JobsPage() {
       setError(null);
       try {
         const matches = await api<MatchWithJob[]>(
-          `/jobs/matches?min_score=0&limit=200&recompute=true&config_id=${configId}`,
+          `/jobs/matches?min_score=0&limit=200&config_id=${configId}`,
         );
         const map: Record<string, { score: number; recommendation: string | null }> = {};
         for (const item of matches) {
