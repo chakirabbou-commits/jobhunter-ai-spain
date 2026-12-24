@@ -58,12 +58,21 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   const token = getToken();
   if (auth && token) finalHeaders.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(`${BASE_URL}${path}`, {
-    ...rest,
-    headers: finalHeaders,
-    body: json !== undefined ? JSON.stringify(json) : (options.body ?? undefined),
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      ...rest,
+      headers: finalHeaders,
+      body: json !== undefined ? JSON.stringify(json) : (options.body ?? undefined),
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      "Serveur injoignable. Démarrez le backend (scripts\\start_local.ps1), puis réessayez.",
+      "NETWORK_ERROR",
+    );
+  }
 
   if (response.status === 401) {
     clearToken();
@@ -92,11 +101,20 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
 
 export async function login(email: string, password: string): Promise<void> {
   const body = new URLSearchParams({ username: email, password });
-  const response = await fetch(`${BASE_URL}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      "Serveur injoignable. Démarrez le backend (scripts\\start_local.ps1), puis réessayez.",
+      "NETWORK_ERROR",
+    );
+  }
   if (!response.ok) {
     let detail = "Identifiants incorrects.";
     try {
