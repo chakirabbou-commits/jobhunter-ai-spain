@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { DataTable } from "@/components/DataTable";
 import { FormField, inputClass } from "@/components/FormField";
 import { MultiSelect } from "@/components/MultiSelect";
 import { PageHeader } from "@/components/PageHeader";
@@ -405,46 +404,67 @@ export default function JobsPage() {
       </p>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <DataTable columns={["Poste", "Score", "Entreprise", "Ville", "Publiée", "Salaire", "Source", "Action"]} empty={jobs.length === 0} emptyLabel="Aucune offre pour ce périmètre. Lancez une collecte ou élargissez les villes.">
-            {rankedJobs.map((job) => (
-              <tr key={job.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3">
-                  <p className="font-medium text-ink">{job.title}</p>
-                  {job.french_required ? <p className="text-xs text-emerald-700">Français requis</p> : job.french_desired ? <p className="text-xs text-sky-700">Français souhaité</p> : null}
-                </td>
-                <td className="px-4 py-3">
-                  {matchScores[job.id] ? (
-                    <ScoreBadge score={matchScores[job.id].score} />
-                  ) : (
-                    <span className="text-xs text-slate-400">—</span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-slate-600">{job.company_name_raw}</td>
-                <td className="px-4 py-3 text-slate-600">{job.city ?? "—"}</td>
-                <td className="px-4 py-3 text-xs text-slate-500">{formatDate(job.published_at)}</td>
-                <td className="px-4 py-3 text-xs text-slate-600">
-                  {job.salary_min || job.salary_max ? `${formatMoney(job.salary_min, job.currency)} – ${formatMoney(job.salary_max, job.currency)}` : "—"}
-                </td>
-                <td className="px-4 py-3 text-xs uppercase text-slate-500">{job.source}</td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-col items-end gap-1.5">
-                    <a href={job.source_url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-brand-600 hover:underline">
-                      Ouvrir
+        <div className="min-w-0 lg:col-span-2">
+          {rankedJobs.length === 0 ? (
+            <p className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-400">
+              Aucune offre pour ce périmètre. Lancez une collecte ou élargissez les villes.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {rankedJobs.map((job) => (
+                <li key={job.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-ink break-words">{job.title}</p>
+                      <p className="mt-1 text-sm text-slate-600 break-words">
+                        {job.company_name_raw} · {job.city ?? "—"} · {job.source}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Publiée le {formatDate(job.published_at)}
+                        {job.salary_min || job.salary_max
+                          ? ` · ${formatMoney(job.salary_min, job.currency)} – ${formatMoney(job.salary_max, job.currency)}`
+                          : ""}
+                        {job.french_required
+                          ? " · Français requis"
+                          : job.french_desired
+                            ? " · Français souhaité"
+                            : ""}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center">
+                      {matchScores[job.id] ? (
+                        <ScoreBadge score={matchScores[job.id].score} />
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <a
+                      href={job.source_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+                    >
+                      Ouvrir l&apos;offre
                     </a>
                     {prepared[job.id] ? (
-                      <div className="text-right">
-                        <p className="text-[11px] font-semibold text-emerald-700">CV + lettre générés</p>
-                        <Link href="/documents" className="text-[11px] text-brand-600 hover:underline">
+                      <>
+                        <span className="text-xs font-semibold text-emerald-700">CV + lettre générés</span>
+                        <Link
+                          href="/documents"
+                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-slate-50"
+                        >
                           Voir les documents
                         </Link>
-                      </div>
+                      </>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setLanguageJob(job)}
                         disabled={preparingId !== null}
-                        className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                         title="Générer un CV adapté et une lettre de motivation"
                       >
                         {preparingId === job.id ? "Génération…" : "Valider"}
@@ -454,16 +474,16 @@ export default function JobsPage() {
                       type="button"
                       onClick={() => void prepareInterview(job)}
                       disabled={interviewBusy !== null}
-                      className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                      className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                       title="Générer des questions d'entretien pour cette offre"
                     >
                       {interviewBusy === job.id ? "Préparation…" : "Entretien"}
                     </button>
                   </div>
-                </td>
-              </tr>
-            ))}
-          </DataTable>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <aside className="space-y-4">
